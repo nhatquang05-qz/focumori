@@ -4,12 +4,15 @@ import { Image, StyleSheet, View } from 'react-native';
 
 import { focumoriAssets } from '@/assets/focumori';
 import {
+  GameProgressBar,
+  GameScreen,
+  PaperPanel,
+} from '@/components/game-ui';
+import {
   AppHeader,
   Button,
-  Card,
   EmptyState,
   ProgressBar,
-  Screen,
   SectionHeader,
   SegmentedControl,
   StatCard,
@@ -63,7 +66,10 @@ export function StatisticsScreenView() {
   };
 
   return (
-    <Screen contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}>
+    <GameScreen
+      scene="notebook"
+      contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}
+    >
       <AppHeader title={t('statistics.title')} />
 
       <SegmentedControl
@@ -104,7 +110,7 @@ export function StatisticsScreenView() {
         />
       </View>
 
-      <Card style={{ gap: theme.spacing.sm }}>
+      <PaperPanel style={{ gap: theme.spacing.sm }}>
         <SectionHeader
           title={t('statistics.dailyGoal')}
           rightSlot={
@@ -113,14 +119,14 @@ export function StatisticsScreenView() {
             </Text>
           }
         />
-        <ProgressBar
+        <GameProgressBar
           progress={stats.dailyGoalProgress}
-          tone="focus"
+          tone="leaf"
           accessibilityLabel={t('statistics.dailyGoal')}
         />
-      </Card>
+      </PaperPanel>
 
-      <Card style={{ gap: theme.spacing.sm }}>
+      <PaperPanel style={{ gap: theme.spacing.sm }}>
         <SectionHeader title={t('statistics.chartTitle')} />
         <View style={styles.chartRow}>
           {stats.buckets.map((bucket) => (
@@ -154,10 +160,10 @@ export function StatisticsScreenView() {
             </View>
           ))}
         </View>
-      </Card>
+      </PaperPanel>
 
       {/* 28-Day Activity Heatmap */}
-      <Card style={{ gap: theme.spacing.sm }}>
+      <PaperPanel style={{ gap: theme.spacing.sm }}>
         <SectionHeader title={t('statistics.heatmapTitle')} />
         <View style={styles.heatmapGrid}>
           {stats.heatmap28Days.map((cell) => {
@@ -181,11 +187,11 @@ export function StatisticsScreenView() {
             );
           })}
         </View>
-      </Card>
+      </PaperPanel>
 
       {/* Category Breakdown */}
       {stats.categoryDistribution.length > 0 ? (
-        <Card style={{ gap: theme.spacing.sm }}>
+        <PaperPanel style={{ gap: theme.spacing.sm }}>
           <SectionHeader title={t('statistics.categoriesTitle')} />
           {stats.categoryDistribution.map((entry) => (
             <View key={entry.categoryId} style={{ gap: 4 }}>
@@ -205,7 +211,7 @@ export function StatisticsScreenView() {
               />
             </View>
           ))}
-        </Card>
+        </PaperPanel>
       ) : null}
 
       <View style={[styles.historyBlock, { gap: theme.spacing.xs }]}>
@@ -221,7 +227,7 @@ export function StatisticsScreenView() {
         />
 
         {stats.filteredSessions.length === 0 ? (
-          <Card variant="muted">
+          <PaperPanel>
             <EmptyState
               visual={
                 <Image
@@ -233,10 +239,10 @@ export function StatisticsScreenView() {
               title={t('statistics.emptyTitle')}
               description={t('statistics.emptyBody')}
             />
-          </Card>
+          </PaperPanel>
         ) : (
           stats.filteredSessions.slice(0, 8).map((session) => (
-            <Card key={session.id} padding="sm">
+            <PaperPanel key={session.id} padding="sm">
               <View style={styles.historyRow}>
                 <View style={styles.historyText}>
                   <Text variant="bodyStrong" numberOfLines={1}>
@@ -252,11 +258,11 @@ export function StatisticsScreenView() {
                   })}
                 </Text>
               </View>
-            </Card>
+            </PaperPanel>
           ))
         )}
       </View>
-    </Screen>
+    </GameScreen>
   );
 }
 

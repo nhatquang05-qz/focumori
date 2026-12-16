@@ -2,6 +2,19 @@
 
 All notable changes to Focumori are documented in this file.
 
+## [0.1.0] — Phase 3.6: Full Asset-Driven Cozy Game UI Transformation
+
+### Added
+- Reusable illustrated cozy game UI component library under `src/components/game-ui/`: `GameScreen`, `IllustratedBackground`, `NineSlicePanel`, `PaperPanel`, `WoodenPanel`, `BotanicalFrame`, `GameButton`, `GameIconButton`, `BotanicalTimer`, `GameCurrencyHUD`, `GameProgressBar`, `GamePriceTag`, `IllustratedBadge`, `GameInventorySlot`, `GameTabBar`, `GameTab`, `GameDialog`, `RewardDialog`, `GameFilterSheet`, `GameCheckbox`, `GameRadio`, `GameSwitch`, `GameSlider`, and typed `GAME_UI_SKIN_MANIFEST` + `computeNineSliceRects`.
+- Natural botanical categories (`src/constants/botanical-categories.ts`) mapping all 20 catalog species to Flowers, Herbs, Succulents & Cacti, Fruit Plants, Trees, and Ornamental Plants.
+- Phase 3.6 automated tests (`tests/phase36-game-ui.test.ts`) and docs (`docs/GAME_UI_ARCHITECTURE.md`, `docs/GAME_UI_ASSET_REQUIREMENTS.md`, `docs/BOTANICAL_CATEGORIES.md`).
+
+### Changed
+- Removed 100% of visible RPG rarity tiers (`RarityBadge`, rarity filters, rarity sorting, rarity labels) from Collection, Plant Details, Shop, Focus plant picker, and Session Summary while keeping legacy SQLite `rarity` columns intact for backward compatibility.
+- Updated EN/VI copy to warm, gentle gardening language (`Lá xanh`, `Giọt sương`, `Điểm chăm chỉ`, `Sổ thực vật`, `Tiệm làm vườn`, `Túi làm vườn`, `Việc nhỏ hôm nay`, `Quà mỗi ngày`, `Kỷ niệm`, `Những ngày chăm chỉ`, `Hành trình của tôi`).
+- Replaced the default React Navigation bottom tab bar with custom illustrated wooden `GameTabBar`, and transformed Startup, Focus, Garden, Collection, Plant Details, Shop, Statistics, Profile, and `PopupProvider` to illustrated game UI components.
+- Fixed iOS Expo Go crash by removing dynamic `import('react-native')` from `src/services/notifications-service.ts`.
+
 ## [0.1.0] — Phase 3.5C: Original Artwork Integration & Visual Polish
 
 ### Changed

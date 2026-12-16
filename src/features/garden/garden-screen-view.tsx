@@ -11,16 +11,20 @@ import {
 } from 'react-native';
 
 import { focumoriAssets } from '@/assets/focumori';
+import {
+  GameButton,
+  GameCurrencyHUD,
+  GameInventorySlot,
+  GameScreen,
+  PaperPanel,
+} from '@/components/game-ui';
 import { mapErrorToFriendlyMessage, popupApi } from '@/components/popup';
 import {
   AppHeader,
   Button,
-  Card,
   CategoryTabs,
-  CurrencyDisplay,
   EmptyState,
   ModalSheet,
-  Screen,
   StatusBadge,
   Text,
 } from '@/components/ui';
@@ -388,14 +392,17 @@ export function GardenScreenView() {
       : '';
 
   return (
-    <Screen contentContainerStyle={[styles.container, { gap: theme.spacing.sm }]}>
+    <GameScreen
+      scene="garden"
+      contentContainerStyle={[styles.container, { gap: theme.spacing.sm }]}
+    >
       <AppHeader
         title={t('garden.title')}
         subtitle={t('garden.sizeLabel', {
           width: gardenWidth,
           height: gardenHeight,
         })}
-        rightSlot={<CurrencyDisplay />}
+        rightSlot={<GameCurrencyHUD />}
       />
 
       {/* Hero Isometric Garden Viewport */}
@@ -438,7 +445,7 @@ export function GardenScreenView() {
 
       {/* Preview-Confirm Action Bar (during placement or move) */}
       {isEditMode && placementPreview ? (
-        <Card variant="elevated" padding="sm" style={{ gap: theme.spacing.xs }}>
+        <PaperPanel padding="sm" style={{ gap: theme.spacing.xs }}>
           <View style={styles.previewHeaderRow}>
             <Text variant="caption" color="textSecondary" style={styles.hintText}>
               {t('garden.previewHint', { name: previewTargetName })}
@@ -453,14 +460,14 @@ export function GardenScreenView() {
             />
           </View>
           <View style={[styles.actionsRow, { gap: theme.spacing.xs }]}>
-            <Button
+            <GameButton
               label={t('common.cancel')}
-              variant="outline"
+              variant="parchment"
               disabled={busy}
               onPress={cancelPreviewState}
               style={styles.actionButton}
             />
-            <Button
+            <GameButton
               label={
                 movingItem ? t('garden.confirmMove') : t('garden.confirmPlace')
               }
@@ -473,13 +480,13 @@ export function GardenScreenView() {
               style={styles.actionButton}
             />
           </View>
-        </Card>
+        </PaperPanel>
       ) : isEditMode ? (
-        <Card variant="muted" padding="sm">
+        <PaperPanel padding="sm">
           <Text variant="caption" color="textSecondary">
             {t('garden.selectItemHint')}
           </Text>
-        </Card>
+        </PaperPanel>
       ) : null}
 
       {/* Organized Garden Toolbar with Icons & Labels */}
@@ -572,12 +579,12 @@ export function GardenScreenView() {
       </View>
 
       {gardenItems.length === 0 ? (
-        <Card variant="muted" padding="sm" style={{ gap: theme.spacing.xxs }}>
+        <PaperPanel padding="sm" style={{ gap: theme.spacing.xxs }}>
           <Text variant="bodyStrong">{t('garden.emptyTitle')}</Text>
           <Text variant="caption" color="textSecondary">
             {t('garden.emptyBody')}
           </Text>
-        </Card>
+        </PaperPanel>
       ) : null}
 
       {/* Selected Placed Item Sheet (no raw grid coordinates exposed) */}
@@ -672,12 +679,34 @@ export function GardenScreenView() {
                 <EmptyState title={t('garden.emptyInventory')} />
               ) : (
                 availablePlants.map(({ plant, slug, name }) => (
-                  <Card key={plant.id} padding="sm">
+                  <PaperPanel key={plant.id} padding="sm">
                     <View style={styles.invRow}>
-                      <Image
-                        source={getPlantPreviewImage(slug)}
-                        resizeMode="contain"
-                        style={styles.invThumb}
+                      <GameInventorySlot
+                        imageSource={getPlantPreviewImage(slug)}
+                        label={name}
+                        onPress={() => {
+                          setIsEditMode(true);
+                          setMovingItem(null);
+                          setSelectedItem(null);
+                          setPendingPlacement({
+                            kind: 'plant',
+                            userPlantId: plant.id,
+                            plantCatalogId: plant.plantCatalogId,
+                            name,
+                            width: 1,
+                            height: 1,
+                          });
+                          setPreviewCoord(
+                            findFirstValidSpot(
+                              1,
+                              1,
+                              gardenWidth,
+                              gardenHeight,
+                              gardenItems,
+                            ),
+                          );
+                          setInventoryOpen(false);
+                        }}
                       />
                       <View style={styles.invInfo}>
                         <Text variant="bodyStrong">{name}</Text>
@@ -685,7 +714,7 @@ export function GardenScreenView() {
                           {new Date(plant.acquiredAt).toLocaleDateString()}
                         </Text>
                       </View>
-                      <Button
+                      <GameButton
                         label={t('garden.placeAction')}
                         variant="primary"
                         onPress={() => {
@@ -713,19 +742,43 @@ export function GardenScreenView() {
                         }}
                       />
                     </View>
-                  </Card>
+                  </PaperPanel>
                 ))
               )
             ) : availableDecorAndTerrain.length === 0 ? (
               <EmptyState title={t('garden.emptyInventory')} />
             ) : (
               availableDecorAndTerrain.map(({ inv, spec, name, placedCount }) => (
-                <Card key={inv.id} padding="sm">
+                <PaperPanel key={inv.id} padding="sm">
                   <View style={styles.invRow}>
-                    <Image
-                      source={getGardenItemImage(inv.referenceId)}
-                      resizeMode="contain"
-                      style={styles.invThumb}
+                    <GameInventorySlot
+                      imageSource={getGardenItemImage(inv.referenceId)}
+                      label={name}
+                      quantity={inv.quantity}
+                      onPress={() => {
+                        const w = spec?.gridWidth ?? 1;
+                        const h = spec?.gridHeight ?? 1;
+                        setIsEditMode(true);
+                        setMovingItem(null);
+                        setSelectedItem(null);
+                        setPendingPlacement({
+                          kind: 'item',
+                          itemCatalogId: inv.referenceId,
+                          name,
+                          width: w,
+                          height: h,
+                        });
+                        setPreviewCoord(
+                          findFirstValidSpot(
+                            w,
+                            h,
+                            gardenWidth,
+                            gardenHeight,
+                            gardenItems,
+                          ),
+                        );
+                        setInventoryOpen(false);
+                      }}
                     />
                     <View style={styles.invInfo}>
                       <Text variant="bodyStrong">{name}</Text>
@@ -734,7 +787,7 @@ export function GardenScreenView() {
                         {t('garden.placedCount', { count: placedCount })}
                       </Text>
                     </View>
-                    <Button
+                    <GameButton
                       label={t('garden.placeAction')}
                       variant="primary"
                       onPress={() => {
@@ -763,13 +816,13 @@ export function GardenScreenView() {
                       }}
                     />
                   </View>
-                </Card>
+                </PaperPanel>
               ))
             )}
           </View>
         </ScrollView>
       </ModalSheet>
-    </Screen>
+    </GameScreen>
   );
 }
 

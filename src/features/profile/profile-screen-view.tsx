@@ -5,12 +5,14 @@ import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { focumoriAssets } from '@/assets/focumori';
 import { DevDiagnosticsPanel } from '@/components/dev-diagnostics-panel';
 import {
+  BotanicalFrame,
+  GameCurrencyHUD,
+  GameProgressBar,
+  GameScreen,
+} from '@/components/game-ui';
+import {
   AppHeader,
-  Card,
-  CurrencyDisplay,
   ModalSheet,
-  ProgressBar,
-  Screen,
   SectionHeader,
   SettingsRow,
   StatCard,
@@ -46,21 +48,15 @@ export function ProfileScreenView() {
   const requiredExp = requiredExpForNextLevel(level);
 
   return (
-    <Screen contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}>
-      <AppHeader title={t('profile.title')} rightSlot={<CurrencyDisplay />} />
+    <GameScreen
+      scene="meadow"
+      contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}
+    >
+      <AppHeader title={t('profile.title')} rightSlot={<GameCurrencyHUD />} />
 
-      <Card variant="elevated" style={{ gap: theme.spacing.sm }}>
+      <BotanicalFrame style={{ gap: theme.spacing.sm }}>
         <View style={[styles.profileRow, { gap: theme.spacing.md }]}>
-          <View
-            style={[
-              styles.avatarFrame,
-              {
-                backgroundColor: theme.colors.surfaceMuted,
-                borderColor: theme.colors.borderStrong,
-                borderRadius: theme.radii.full,
-              },
-            ]}
-          >
+          <View style={styles.avatarFrame}>
             <Image
               source={focumoriAssets.mascot_portrait}
               resizeMode="contain"
@@ -81,15 +77,15 @@ export function ProfileScreenView() {
           </View>
         </View>
 
-        <ProgressBar
+        <GameProgressBar
           progress={Math.min(1, experience / Math.max(1, requiredExp))}
-          tone="primary"
+          tone="leaf"
           accessibilityLabel={t('profile.expLabel', {
             exp: experience,
             required: requiredExp,
           })}
         />
-      </Card>
+      </BotanicalFrame>
 
       <View style={[styles.summaryRow, { gap: theme.spacing.sm }]}>
         <StatCard
@@ -152,7 +148,7 @@ export function ProfileScreenView() {
         title={t('currency.walletTitle')}
         onClose={() => setWalletOpen(false)}
       >
-        <CurrencyDisplay />
+        <GameCurrencyHUD />
         <Text variant="caption" color="textSecondary">
           {t('currency.leaf')}: {t('currency.leafDesc')}
         </Text>
@@ -203,7 +199,7 @@ export function ProfileScreenView() {
           <DevDiagnosticsPanel />
         </ModalSheet>
       ) : null}
-    </Screen>
+    </GameScreen>
   );
 }
 

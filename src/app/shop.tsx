@@ -1,15 +1,19 @@
 import { useMemo, useState } from 'react';
 import { Image, StyleSheet, TextInput, View } from 'react-native';
 
+import {
+  GameButton,
+  GameCurrencyHUD,
+  GamePriceTag,
+  GameScreen,
+  IllustratedBadge,
+  PaperPanel,
+  WoodenPanel,
+} from '@/components/game-ui';
 import { mapErrorToFriendlyMessage, popupApi } from '@/components/popup';
 import {
   AppHeader,
-  Button,
-  Card,
   CategoryTabs,
-  CurrencyDisplay,
-  RarityBadge,
-  Screen,
   StatusBadge,
   Text,
 } from '@/components/ui';
@@ -19,6 +23,7 @@ import {
   GARDEN_ITEM_CATALOG_SPECS,
   getNextGardenExpansionTier,
 } from '@/constants/balancing';
+import { getBotanicalCategoryForPlant } from '@/constants/botanical-categories';
 import {
   getGardenItemImage,
   getLocalizedItemDescription,
@@ -32,7 +37,7 @@ import {
   purchaseGardenItem,
   unlockPlantSpecies,
 } from '@/features/shop/shop-service';
-import { useTranslation } from '@/locales';
+import { useTranslation, type TranslationKey } from '@/locales';
 import {
   selectUnlockedSpecies,
   selectUserProfile,
@@ -162,12 +167,21 @@ export default function ShopScreen() {
   );
 
   return (
-    <Screen contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}>
+    <GameScreen
+      scene="shop"
+      contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}
+    >
       <AppHeader
         title={t('shop.title')}
         showBack
-        rightSlot={<CurrencyDisplay />}
+        rightSlot={<GameCurrencyHUD />}
       />
+
+      <WoodenPanel padding="sm">
+        <Text variant="bodyStrong" color="textOnPrimary" align="center">
+          {t('shop.title')}
+        </Text>
+      </WoodenPanel>
 
       <CategoryTabs
         scrollable
@@ -211,8 +225,10 @@ export default function ShopScreen() {
               plant.unlockCostDew,
             );
             const levelLocked = userLevel < plant.requiredLevel;
+            const botanicalCat = getBotanicalCategoryForPlant(plant.slug);
+
             return (
-              <Card key={plant.id} padding="sm">
+              <PaperPanel key={plant.id} padding="sm">
                 <View style={styles.itemRow}>
                   <Image
                     source={getPlantPreviewImage(plant.slug)}
@@ -222,7 +238,10 @@ export default function ShopScreen() {
                   <View style={styles.itemInfo}>
                     <Text variant="bodyStrong">{name}</Text>
                     <View style={styles.metaRow}>
-                      <RarityBadge rarity={plant.rarity} />
+                      <IllustratedBadge
+                        label={t(`botanical.${botanicalCat}` as TranslationKey)}
+                        tone="leaf"
+                      />
                       <StatusBadge
                         label={t('common.levelReq', {
                           level: plant.requiredLevel,
@@ -233,6 +252,12 @@ export default function ShopScreen() {
                     <Text variant="caption" color="textSecondary" numberOfLines={2}>
                       {getLocalizedPlantDescription(plant.slug, locale)}
                     </Text>
+                    {!isUnlocked ? (
+                      <GamePriceTag
+                        leaf={plant.unlockCostLeaf}
+                        dew={plant.unlockCostDew}
+                      />
+                    ) : null}
                   </View>
                   {isUnlocked ? (
                     <StatusBadge
@@ -240,9 +265,9 @@ export default function ShopScreen() {
                       tone="success"
                     />
                   ) : (
-                    <Button
-                      label={priceText}
-                      variant={levelLocked ? 'outline' : 'primary'}
+                    <GameButton
+                      label={t('common.unlock')}
+                      variant={levelLocked ? 'parchment' : 'primary'}
                       disabled={busy}
                       onPress={() =>
                         confirmPurchase({
@@ -256,7 +281,7 @@ export default function ShopScreen() {
                     />
                   )}
                 </View>
-              </Card>
+              </PaperPanel>
             );
           })}
         </View>
@@ -267,7 +292,7 @@ export default function ShopScreen() {
             const priceText = formatPrice(item.costLeaf, item.costDew);
             const levelLocked = userLevel < item.requiredLevel;
             return (
-              <Card key={item.id} padding="sm">
+              <PaperPanel key={item.id} padding="sm">
                 <View style={styles.itemRow}>
                   <Image
                     source={getGardenItemImage(item.id)}
@@ -277,19 +302,25 @@ export default function ShopScreen() {
                   <View style={styles.itemInfo}>
                     <Text variant="bodyStrong">{name}</Text>
                     <View style={styles.metaRow}>
-                      <RarityBadge rarity={item.rarity} />
+                      <IllustratedBadge
+                        label={`${item.gridWidth}×${item.gridHeight}`}
+                        tone="parchment"
+                      />
                       <StatusBadge
-                        label={`${item.gridWidth}×${item.gridHeight} · ${t('common.levelReq', { level: item.requiredLevel })}`}
+                        label={t('common.levelReq', {
+                          level: item.requiredLevel,
+                        })}
                         tone={levelLocked ? 'warning' : 'neutral'}
                       />
                     </View>
                     <Text variant="caption" color="textSecondary" numberOfLines={2}>
                       {getLocalizedItemDescription(item.id, locale)}
                     </Text>
+                    <GamePriceTag leaf={item.costLeaf} dew={item.costDew} />
                   </View>
-                  <Button
-                    label={priceText}
-                    variant={levelLocked ? 'outline' : 'primary'}
+                  <GameButton
+                    label={t('common.buy')}
+                    variant={levelLocked ? 'parchment' : 'primary'}
                     disabled={busy}
                     onPress={() =>
                       confirmPurchase({
@@ -301,7 +332,7 @@ export default function ShopScreen() {
                     }
                   />
                 </View>
-              </Card>
+              </PaperPanel>
             );
           })}
         </View>
@@ -312,7 +343,7 @@ export default function ShopScreen() {
             const isNext = nextTier?.size === tier.size;
             const priceText = formatPrice(tier.costLeaf, 0);
             return (
-              <Card key={tier.size} padding="md">
+              <PaperPanel key={tier.size} padding="md">
                 <View style={styles.itemRow}>
                   <View style={styles.itemInfo}>
                     <Text variant="heading">
@@ -321,12 +352,13 @@ export default function ShopScreen() {
                     <Text variant="caption" color="textSecondary">
                       {t('common.levelReq', { level: tier.requiredLevel })}
                     </Text>
+                    {!isOwned ? <GamePriceTag leaf={tier.costLeaf} /> : null}
                   </View>
                   {isOwned ? (
                     <StatusBadge label={t('common.unlocked')} tone="success" />
                   ) : isNext ? (
-                    <Button
-                      label={priceText}
+                    <GameButton
+                      label={t('garden.expand')}
                       variant="primary"
                       disabled={busy}
                       onPress={() =>
@@ -339,15 +371,15 @@ export default function ShopScreen() {
                       }
                     />
                   ) : (
-                    <StatusBadge label={priceText} tone="neutral" />
+                    <StatusBadge label={t('common.locked')} tone="neutral" />
                   )}
                 </View>
-              </Card>
+              </PaperPanel>
             );
           })}
         </View>
       )}
-    </Screen>
+    </GameScreen>
   );
 }
 
@@ -374,7 +406,7 @@ const styles = StyleSheet.create({
   },
   itemInfo: {
     flex: 1,
-    gap: 4,
+    gap: 5,
   },
   metaRow: {
     flexDirection: 'row',

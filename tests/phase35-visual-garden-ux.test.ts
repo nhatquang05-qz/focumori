@@ -11,7 +11,7 @@ import {
 import {
   countActiveCollectionFilters,
   filterAndSortCollectionItems,
-  normalizeOwnershipForCategory,
+  normalizeAvailabilityForTab,
   type FilterableCollectionEntry,
 } from '../src/features/collection/collection-filter-utils';
 import {
@@ -158,12 +158,12 @@ it('render metadata differentiates terrain overlays, plants, and multi-tile stru
   assert.ok(windmillMeta.spriteHeight > plantMeta.spriteHeight);
 });
 
-it('collection filter and sort utilities handle ownership, rarity, search, and category reset', () => {
+it('collection filter and sort utilities handle availability, botanical category, search, and tab reset', () => {
   const entries: FilterableCollectionEntry[] = [
     {
       id: 'clover',
       name: 'Clover',
-      rarity: 'common',
+      botanicalCategory: 'ornamental',
       ownedCount: 3,
       isUnlocked: true,
       defaultOrder: 0,
@@ -171,7 +171,7 @@ it('collection filter and sort utilities handle ownership, rarity, search, and c
     {
       id: 'lavender',
       name: 'Lavender',
-      rarity: 'rare',
+      botanicalCategory: 'flowers',
       ownedCount: 0,
       isUnlocked: true,
       defaultOrder: 1,
@@ -179,7 +179,7 @@ it('collection filter and sort utilities handle ownership, rarity, search, and c
     {
       id: 'cherry',
       name: 'Cherry Blossom',
-      rarity: 'legendary',
+      botanicalCategory: 'trees',
       ownedCount: 1,
       isUnlocked: true,
       defaultOrder: 2,
@@ -187,52 +187,66 @@ it('collection filter and sort utilities handle ownership, rarity, search, and c
     {
       id: 'rose',
       name: 'Rose',
-      rarity: 'epic',
+      botanicalCategory: 'flowers',
       ownedCount: 0,
       isUnlocked: false,
       defaultOrder: 3,
     },
   ];
 
-  // Switching to decorations resets 'unlocked' ownership filter to 'all'
-  assert.equal(
-    normalizeOwnershipForCategory('decorations', 'unlocked'),
-    'all',
-  );
-  assert.equal(
-    normalizeOwnershipForCategory('plants', 'unlocked'),
-    'unlocked',
-  );
+  assert.equal(normalizeAvailabilityForTab('decorations', 'available'), 'all');
+  assert.equal(normalizeAvailabilityForTab('plants', 'available'), 'available');
 
-  // Active filter count tracks non-default rarity and sort
   assert.equal(countActiveCollectionFilters('all', 'default'), 0);
-  assert.equal(countActiveCollectionFilters('rare', 'default'), 1);
-  assert.equal(countActiveCollectionFilters('rare', 'name'), 2);
+  assert.equal(countActiveCollectionFilters('flowers', 'default'), 1);
+  assert.equal(countActiveCollectionFilters('flowers', 'name'), 2);
 
-  // Filter owned + sort by rarity descending
-  const ownedByRarity = filterAndSortCollectionItems(entries, {
+  const grownByOwned = filterAndSortCollectionItems(entries, {
     category: 'plants',
-    ownership: 'owned',
-    rarity: 'all',
-    sortBy: 'rarity',
+    availability: 'grown',
+    botanicalCategory: 'all',
+    sortBy: 'owned',
     searchQuery: '',
   });
   assert.deepEqual(
-    ownedByRarity.map((e) => e.id),
-    ['cherry', 'clover'],
+    grownByOwned.map((e) => e.id),
+    ['clover', 'cherry'],
   );
 
-  // Search + sort by name
-  const searched = filterAndSortCollectionItems(entries, {
+  const availableOnly = filterAndSortCollectionItems(entries, {
     category: 'plants',
-    ownership: 'all',
-    rarity: 'all',
-    sortBy: 'name',
-    searchQuery: 'er',
+    availability: 'available',
+    botanicalCategory: 'all',
+    sortBy: 'default',
+    searchQuery: '',
   });
   assert.deepEqual(
-    searched.map((e) => e.id),
-    ['cherry', 'clover', 'lavender'],
+    availableOnly.map((e) => e.id),
+    ['lavender'],
+  );
+
+  const lockedOnly = filterAndSortCollectionItems(entries, {
+    category: 'plants',
+    availability: 'locked',
+    botanicalCategory: 'all',
+    sortBy: 'default',
+    searchQuery: '',
+  });
+  assert.deepEqual(
+    lockedOnly.map((e) => e.id),
+    ['rose'],
+  );
+
+  const flowersOnly = filterAndSortCollectionItems(entries, {
+    category: 'plants',
+    availability: 'all',
+    botanicalCategory: 'flowers',
+    sortBy: 'name',
+    searchQuery: '',
+  });
+  assert.deepEqual(
+    flowersOnly.map((e) => e.id),
+    ['lavender', 'rose'],
   );
 });
 

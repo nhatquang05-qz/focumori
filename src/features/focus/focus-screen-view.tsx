@@ -12,20 +12,26 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { focumoriAssets } from '@/assets/focumori';
+import {
+  BotanicalTimer,
+  GameButton,
+  GameCurrencyHUD,
+  GameProgressBar,
+  GameScreen,
+  IllustratedBadge,
+  PaperPanel,
+} from '@/components/game-ui';
 import { mapErrorToFriendlyMessage, popupApi } from '@/components/popup';
 import {
   AppHeader,
   Button,
-  CurrencyDisplay,
   ModalSheet,
-  ProgressBar,
   RadioOption,
-  RarityBadge,
-  Screen,
   SelectionRow,
   StatusBadge,
   Text,
 } from '@/components/ui';
+import { getBotanicalCategoryForPlant } from '@/constants/botanical-categories';
 import {
   getLocalizedPlantDescription,
   getLocalizedPlantName,
@@ -76,7 +82,6 @@ import { FocusSessionSummary } from './focus-session-summary';
 import type { BreakKind } from './focus-timer-types';
 import { MascotPanel } from './mascot-panel';
 import type { MoriAnimationMode } from './mori-animator';
-import { TimerRing } from './timer-ring';
 import { useFocusTimer } from './use-focus-timer';
 
 const STAGE_LABEL_KEYS: Record<1 | 2 | 3 | 4, TranslationKey> = {
@@ -448,9 +453,12 @@ export function FocusScreenView() {
   ];
 
   return (
-    <Screen contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}>
-      {/* 1. Compact Header */}
-      <AppHeader showLogo rightSlot={<CurrencyDisplay />} />
+    <GameScreen
+      scene="meadow"
+      contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}
+    >
+      {/* 1. Compact Header with Illustrated Currency HUD */}
+      <AppHeader showLogo rightSlot={<GameCurrencyHUD />} />
 
       {/* 2. Hero Timer & Selected Plant */}
       <View style={[styles.heroBlock, { gap: theme.spacing.sm }]}>
@@ -482,7 +490,7 @@ export function FocusScreenView() {
         ) : null}
 
         {isBreakActive && breakSnapshot ? (
-          <TimerRing
+          <BotanicalTimer
             remainingSeconds={breakSnapshot.remainingSeconds}
             progress={breakSnapshot.progress}
             fallbackImageSource={focumoriAssets.mascot_break}
@@ -494,7 +502,7 @@ export function FocusScreenView() {
             tone="break"
           />
         ) : (
-          <TimerRing
+          <BotanicalTimer
             remainingSeconds={displayedTimerSeconds}
             progress={focusSnapshot.progress}
             plantStages={activePlantStages}
@@ -527,9 +535,9 @@ export function FocusScreenView() {
         <View style={[styles.actionsBlock, { gap: theme.spacing.xs }]}>
           <View style={[styles.controlRow, { gap: theme.spacing.sm }]}>
             {isRunning ? (
-              <Button
+              <GameButton
                 label={t('focus.pause')}
-                variant="secondary"
+                variant="wood"
                 loading={isOperating}
                 onPress={() => {
                   void handlePause();
@@ -537,7 +545,7 @@ export function FocusScreenView() {
                 style={styles.controlButton}
               />
             ) : (
-              <Button
+              <GameButton
                 label={t('focus.resume')}
                 variant="primary"
                 loading={isOperating}
@@ -549,7 +557,7 @@ export function FocusScreenView() {
             )}
 
             {isStopwatchActive ? (
-              <Button
+              <GameButton
                 label={t('focus.finishStopwatch')}
                 variant="primary"
                 loading={isOperating}
@@ -559,9 +567,9 @@ export function FocusScreenView() {
                 style={styles.controlButton}
               />
             ) : (
-              <Button
+              <GameButton
                 label={t('focus.cancelSession')}
-                variant="outline"
+                variant="parchment"
                 disabled={isOperating}
                 onPress={handlePromptCancel}
                 style={styles.controlButton}
@@ -585,15 +593,15 @@ export function FocusScreenView() {
           />
         </View>
       ) : isBreakActive ? (
-        <Button
+        <GameButton
           label={t('focus.skipBreak')}
-          variant="outline"
+          variant="parchment"
           fullWidth
           onPress={handleSkipBreak}
         />
       ) : (
         <>
-          <Button
+          <GameButton
             label={t('focus.startFocus')}
             variant="primary"
             loading={isOperating}
@@ -642,18 +650,8 @@ export function FocusScreenView() {
         </>
       )}
 
-      {/* 5. Compact Daily Goal Summary */}
-      <View
-        style={[
-          styles.goalSection,
-          {
-            backgroundColor: theme.colors.surfaceMuted,
-            borderRadius: theme.radii.md,
-            padding: theme.spacing.sm,
-            gap: theme.spacing.xs,
-          },
-        ]}
-      >
+      {/* 5. Compact Daily Goal Parchment Bar */}
+      <PaperPanel padding="sm" style={{ gap: theme.spacing.xs }}>
         <View style={styles.goalHeader}>
           <Text variant="label" color="textSecondary">
             {t('focus.dailyGoalTitle')}
@@ -667,12 +665,12 @@ export function FocusScreenView() {
             })}
           </Text>
         </View>
-        <ProgressBar
+        <GameProgressBar
           progress={dailyGoalProgress}
-          tone="focus"
+          tone="leaf"
           accessibilityLabel={t('focus.dailyGoalTitle')}
         />
-      </View>
+      </PaperPanel>
 
       {/* Distraction-Free Full Screen Focus Modal */}
       <Modal
@@ -694,7 +692,7 @@ export function FocusScreenView() {
             />
           </View>
           <View style={[styles.fullscreenCenter, { gap: theme.spacing.lg }]}>
-            <TimerRing
+            <BotanicalTimer
               remainingSeconds={displayedTimerSeconds}
               progress={focusSnapshot.progress}
               plantStages={activePlantStages}
@@ -862,7 +860,12 @@ export function FocusScreenView() {
                       {getLocalizedPlantDescription(plant.slug, locale)}
                     </Text>
                   </View>
-                  <RarityBadge rarity={plant.rarity} />
+                  <IllustratedBadge
+                    label={t(
+                      `botanical.${getBotanicalCategoryForPlant(plant.slug)}` as TranslationKey,
+                    )}
+                    tone="leaf"
+                  />
                 </Pressable>
               );
             })}
@@ -948,7 +951,7 @@ export function FocusScreenView() {
         onFinish={dismissCompletedSummary}
         onStartBreak={handleStartBreak}
       />
-    </Screen>
+    </GameScreen>
   );
 }
 

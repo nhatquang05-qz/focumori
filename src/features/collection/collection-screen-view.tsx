@@ -3,21 +3,28 @@ import { router } from 'expo-router';
 import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 
 import {
+  GameCurrencyHUD,
+  GameFilterSheet,
+  GameProgressBar,
+  GameRadio,
+  GameScreen,
+  PaperPanel,
+} from '@/components/game-ui';
+import {
   AppHeader,
   CategoryTabs,
-  CurrencyDisplay,
   EmptyState,
   FilterButton,
-  FilterSheet,
-  ProgressBar,
-  RadioOption,
-  Screen,
   SegmentedControl,
   SortSelector,
   Text,
 } from '@/components/ui';
 import { GARDEN_ITEM_CATALOG_SPECS } from '@/constants/balancing';
-import { useTranslation } from '@/locales';
+import {
+  BOTANICAL_CATEGORIES,
+  getBotanicalCategoryForPlant,
+} from '@/constants/botanical-categories';
+import { useTranslation, type TranslationKey } from '@/locales';
 import {
   selectInventoryItems,
   selectPlantCatalog,
@@ -27,17 +34,16 @@ import {
   useInventoryStore,
 } from '@/stores';
 import { useAppTheme } from '@/theme';
-import type { PlantRarity } from '@/types';
 
 import {
   countActiveCollectionFilters,
   filterAndSortCollectionItems,
-  normalizeOwnershipForCategory,
-  type CollectionCategory,
+  normalizeAvailabilityForTab,
+  type BotanicalCategoryFilter,
+  type CollectionAvailabilityFilter,
   type CollectionSortBy,
+  type CollectionTab,
   type FilterableCollectionEntry,
-  type OwnershipFilter,
-  type RarityFilter,
 } from './collection-filter-utils';
 import {
   getGardenItemImage,
@@ -49,17 +55,14 @@ import { PlantCard } from './plant-card';
 
 interface CollectionGridItem extends FilterableCollectionEntry {
   imageSource: ReturnType<typeof getPlantPreviewImage>;
+  categoryLabel: string;
   statusLabel: string;
   navigable: boolean;
 }
 
-const RARITY_FILTERS: readonly RarityFilter[] = [
+const BOTANICAL_FILTERS: readonly BotanicalCategoryFilter[] = [
   'all',
-  'common',
-  'uncommon',
-  'rare',
-  'epic',
-  'legendary',
+  ...BOTANICAL_CATEGORIES,
 ];
 
 export function CollectionScreenView() {
@@ -72,16 +75,21 @@ export function CollectionScreenView() {
   const gardenItems = useGardenStore((s) => s.gardenItems);
   const inventoryItems = useInventoryStore(selectInventoryItems);
 
-  const [category, setCategory] = useState<CollectionCategory>('plants');
-  const [ownership, setOwnership] = useState<OwnershipFilter>('all');
-  const [rarityFilter, setRarityFilter] = useState<RarityFilter>('all');
+  const [tab, setTab] = useState<CollectionTab>('plants');
+  const [availability, setAvailability] =
+    useState<CollectionAvailabilityFilter>('all');
+  const [botanicalFilter, setBotanicalFilter] =
+    useState<BotanicalCategoryFilter>('all');
   const [sortBy, setSortBy] = useState<CollectionSortBy>('default');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
 
-  const handleCategoryChange = (next: CollectionCategory) => {
-    setCategory(next);
-    setOwnership((prev) => normalizeOwnershipForCategory(next, prev));
+  const handleTabChange = (next: CollectionTab) => {
+    setTab(next);
+    setAvailability((prev) => normalizeAvailabilityForTab(next, prev));
+    if (next === 'decorations') {
+      setBotanicalFilter('all');
+    }
   };
 
   const unlockedSet = useMemo(
@@ -117,7 +125,7 @@ export function CollectionScreenView() {
 
   const items = useMemo<CollectionGridItem[]>(() => {
     const rawItems: CollectionGridItem[] =
-      category === 'decorations'
+      tab === 'decorations'
         ? GARDEN_ITEM_CATALOG_SPECS.map((spec, index) => {
             const invQty =
               inventoryItems.find(
@@ -130,7 +138,11 @@ export function CollectionScreenView() {
             return {
               id: spec.id,
               name: getLocalizedItemName(spec.id, locale),
-              rarity: spec.rarity,
+              botanicalCategory: 'ornamental',
+              categoryLabel:
+                spec.itemType === 'decoration'
+                  ? t('garden.invTabDecorations')
+                  : t('garden.invTabTerrain'),
               ownedCount: totalOwned,
               isUnlocked: totalOwned > 0,
               defaultOrder: index,
@@ -145,10 +157,12 @@ export function CollectionScreenView() {
         : plantCatalog.map((plant, index) => {
             const count = ownedByCatalogId.get(plant.id) ?? 0;
             const isUnlocked = plant.isStarter || unlockedSet.has(plant.id);
+            const botanicalCat = getBotanicalCategoryForPlant(plant.slug);
             return {
               id: plant.id,
               name: getLocalizedPlantName(plant.slug, locale),
-              rarity: plant.rarity,
+              botanicalCategory: botanicalCat,
+              categoryLabel: t(`botanical.${botanicalCat}` as TranslationKey),
               ownedCount: count,
               isUnlocked,
               defaultOrder: index,
@@ -164,16 +178,16 @@ export function CollectionScreenView() {
           });
 
     return filterAndSortCollectionItems(rawItems, {
-      category,
-      ownership,
-      rarity: rarityFilter,
+      category: tab,
+      availability,
+      botanicalCategory: botanicalFilter,
       sortBy,
       searchQuery,
     });
   }, [
-    category,
-    ownership,
-    rarityFilter,
+    tab,
+    availability,
+    botanicalFilter,
     sortBy,
     searchQuery,
     plantCatalog,
@@ -185,24 +199,33 @@ export function CollectionScreenView() {
     t,
   ]);
 
-  const activeFilterCount = countActiveCollectionFilters(rarityFilter, sortBy);
+  const activeFilterCount = countActiveCollectionFilters(
+    tab === 'plants' ? botanicalFilter : 'all',
+    sortBy,
+  );
   const progressRatio =
     plantCatalog.length > 0 ? discoveredSpeciesCount / plantCatalog.length : 0;
 
-  const ownershipOptions =
-    category === 'plants'
+  const availabilityOptions =
+    tab === 'plants'
       ? [
           { value: 'all' as const, label: t('collection.filterAll') },
-          { value: 'owned' as const, label: t('collection.filterOwned') },
-          { value: 'unlocked' as const, label: t('collection.filterUnlocked') },
+          { value: 'grown' as const, label: t('collection.filterOwned') },
+          { value: 'available' as const, label: t('collection.filterUnlocked') },
+          { value: 'locked' as const, label: t('collection.filterLocked') },
         ]
       : [
           { value: 'all' as const, label: t('collection.filterAll') },
-          { value: 'owned' as const, label: t('collection.filterOwned') },
+          { value: 'grown' as const, label: t('collection.filterOwned') },
+          { value: 'locked' as const, label: t('collection.filterLocked') },
         ];
 
   return (
-    <Screen scrollable={false} contentContainerStyle={styles.screen}>
+    <GameScreen
+      scene="notebook"
+      scrollable={false}
+      contentContainerStyle={styles.screen}
+    >
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
@@ -217,10 +240,10 @@ export function CollectionScreenView() {
           <View style={[styles.headerBlock, { gap: theme.spacing.sm }]}>
             <AppHeader
               title={t('collection.title')}
-              rightSlot={<CurrencyDisplay />}
+              rightSlot={<GameCurrencyHUD />}
             />
 
-            <View style={{ gap: theme.spacing.xs }}>
+            <PaperPanel padding="sm" style={{ gap: theme.spacing.xs }}>
               <Text variant="caption" color="textSecondary">
                 {t('collection.progressLabel', {
                   discovered: discoveredSpeciesCount,
@@ -228,26 +251,26 @@ export function CollectionScreenView() {
                   unlocked: unlockedSpeciesCount,
                 })}
               </Text>
-              <ProgressBar
+              <GameProgressBar
                 progress={progressRatio}
-                tone="primary"
+                tone="leaf"
                 accessibilityLabel={t('collection.title')}
               />
-            </View>
+            </PaperPanel>
 
             <CategoryTabs
               tabs={[
                 { value: 'plants', label: t('collection.tabPlants') },
                 { value: 'decorations', label: t('collection.tabDecorations') },
               ]}
-              value={category}
-              onChange={handleCategoryChange}
+              value={tab}
+              onChange={handleTabChange}
             />
 
             <SegmentedControl
-              options={ownershipOptions}
-              value={ownership}
-              onChange={setOwnership}
+              options={availabilityOptions}
+              value={availability}
+              onChange={setAvailability}
             />
 
             <View style={[styles.searchRow, { gap: theme.spacing.xs }]}>
@@ -283,7 +306,7 @@ export function CollectionScreenView() {
         renderItem={({ item }) => (
           <PlantCard
             name={item.name}
-            rarity={item.rarity}
+            categoryLabel={item.categoryLabel}
             imageSource={item.imageSource}
             statusLabel={item.statusLabel}
             isUnlocked={item.isUnlocked}
@@ -307,33 +330,35 @@ export function CollectionScreenView() {
         }
       />
 
-      <FilterSheet
+      <GameFilterSheet
         visible={filterSheetOpen}
         title={t('collection.filterSheetTitle')}
         onClose={() => setFilterSheetOpen(false)}
         canReset={activeFilterCount > 0}
         onReset={() => {
-          setRarityFilter('all');
+          setBotanicalFilter('all');
           setSortBy('default');
         }}
       >
-        <View style={{ gap: theme.spacing.xs }}>
-          <Text variant="label" color="textSecondary">
-            {t('collection.raritySection').toUpperCase()}
-          </Text>
-          {RARITY_FILTERS.map((rf) => (
-            <RadioOption
-              key={rf}
-              label={
-                rf === 'all'
-                  ? t('collection.allRarities')
-                  : t(`rarity.${rf as PlantRarity}` as 'rarity.common')
-              }
-              selected={rarityFilter === rf}
-              onPress={() => setRarityFilter(rf)}
-            />
-          ))}
-        </View>
+        {tab === 'plants' ? (
+          <View style={{ gap: theme.spacing.xs }}>
+            <Text variant="label" color="textSecondary">
+              {t('collection.categorySection').toUpperCase()}
+            </Text>
+            {BOTANICAL_FILTERS.map((cat) => (
+              <GameRadio
+                key={cat}
+                label={
+                  cat === 'all'
+                    ? t('botanical.all')
+                    : t(`botanical.${cat}` as TranslationKey)
+                }
+                selected={botanicalFilter === cat}
+                onPress={() => setBotanicalFilter(cat)}
+              />
+            ))}
+          </View>
+        ) : null}
 
         <SortSelector
           title={t('collection.sortSection')}
@@ -342,12 +367,11 @@ export function CollectionScreenView() {
           options={[
             { value: 'default', label: t('collection.sortDefault') },
             { value: 'name', label: t('collection.sortName') },
-            { value: 'rarity', label: t('collection.sortRarity') },
             { value: 'owned', label: t('collection.sortOwned') },
           ]}
         />
-      </FilterSheet>
-    </Screen>
+      </GameFilterSheet>
+    </GameScreen>
   );
 }
 
@@ -359,7 +383,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 480,
     alignSelf: 'center',
-    paddingVertical: 16,
+    paddingVertical: 14,
     paddingBottom: 32,
   },
   headerBlock: {

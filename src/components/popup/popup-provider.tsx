@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Image, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, StatusBadge, Text } from '@/components/ui';
+import {
+  GameButton,
+  GameDialog,
+  PaperPanel,
+  RewardDialog,
+} from '@/components/game-ui';
+import { Text } from '@/components/ui';
 import { useTranslation } from '@/locales';
 import { selectSettings, useSettingsStore } from '@/stores';
 import { useAppTheme } from '@/theme';
@@ -17,8 +23,8 @@ const TONE_ICONS: Record<PopupTone, string> = {
 };
 
 /**
- * Root-level overlay provider for floating popups, custom confirmation dialogs,
- * and centered celebration modals. Never shifts underlying screen layout.
+ * Root-level overlay provider backed by illustrated GameDialog, RewardDialog,
+ * and floating PaperPanel popups. Never shifts underlying screen layout.
  */
 export function PopupProvider() {
   const theme = useAppTheme();
@@ -47,36 +53,17 @@ export function PopupProvider() {
 
   const reduceMotion = settings?.reduceMotionEnabled ?? false;
 
-  const getToneColors = (tone: PopupTone) => {
+  const getToneAccent = (tone: PopupTone) => {
     switch (tone) {
       case 'success':
-        return {
-          bg: theme.colors.successSurface,
-          border: theme.colors.success,
-          accent: theme.colors.success,
-          text: 'success' as const,
-        };
+        return theme.colors.success;
       case 'error':
-        return {
-          bg: theme.colors.errorSurface,
-          border: theme.colors.error,
-          accent: theme.colors.error,
-          text: 'error' as const,
-        };
+        return theme.colors.error;
       case 'warning':
-        return {
-          bg: theme.colors.warningSurface,
-          border: theme.colors.warning,
-          accent: theme.colors.warning,
-          text: 'warning' as const,
-        };
+        return theme.colors.warning;
       case 'info':
-        return {
-          bg: theme.colors.infoSurface,
-          border: theme.colors.info,
-          accent: theme.colors.info,
-          text: 'info' as const,
-        };
+      default:
+        return theme.colors.info;
     }
   };
 
@@ -93,7 +80,7 @@ export function PopupProvider() {
 
   return (
     <>
-      {/* Floating non-layout-shifting popup banner */}
+      {/* Floating illustrated non-layout-shifting popup banner */}
       {activePopup ? (
         <View
           pointerEvents="box-none"
@@ -105,31 +92,19 @@ export function PopupProvider() {
             },
           ]}
         >
-          {(() => {
-            const palette = getToneColors(activePopup.tone);
-            return (
-              <Pressable
-                accessibilityRole="alert"
-                accessibilityLiveRegion="polite"
-                accessibilityLabel={activePopup.message}
-                onPress={dismissPopup}
-                style={[
-                  styles.floatingBanner,
-                  theme.shadows.md,
-                  {
-                    backgroundColor: palette.bg,
-                    borderColor: palette.border,
-                    borderRadius: theme.radii.lg,
-                    paddingHorizontal: theme.spacing.md,
-                    paddingVertical: theme.spacing.sm,
-                    gap: theme.spacing.sm,
-                  },
-                ]}
-              >
+          <Pressable
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            accessibilityLabel={activePopup.message}
+            onPress={dismissPopup}
+            style={styles.floatingPress}
+          >
+            <PaperPanel padding="sm" selected={activePopup.tone === 'success'}>
+              <View style={[styles.bannerRow, { gap: theme.spacing.sm }]}>
                 <View
                   style={[
                     styles.iconCircle,
-                    { backgroundColor: palette.accent },
+                    { backgroundColor: getToneAccent(activePopup.tone) },
                   ]}
                 >
                   <Text variant="label" color="textOnPrimary">
@@ -138,141 +113,66 @@ export function PopupProvider() {
                 </View>
                 <Text
                   variant="bodyStrong"
-                  color={palette.text}
+                  color="textPrimary"
                   style={styles.bannerMessage}
                   numberOfLines={3}
                 >
                   {activePopup.message}
                 </Text>
-                <Text variant="label" color={palette.text}>
+                <Text variant="label" color="textMuted">
                   ✕
                 </Text>
-              </Pressable>
-            );
-          })()}
+              </View>
+            </PaperPanel>
+          </Pressable>
         </View>
       ) : null}
 
-      {/* Centered Custom Confirmation Dialog */}
-      <Modal
+      {/* Illustrated Game Confirmation Dialog */}
+      <GameDialog
         visible={confirmDialog !== null}
-        transparent
-        animationType={reduceMotion ? 'none' : 'fade'}
-        statusBarTranslucent
-        onRequestClose={closeConfirm}
+        title={confirmDialog?.title ?? ''}
+        reduceMotion={reduceMotion}
+        onClose={closeConfirm}
       >
-        <View
-          style={[styles.dialogBackdrop, { backgroundColor: theme.colors.overlay }]}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('common.close')}
-            style={StyleSheet.absoluteFill}
-            onPress={closeConfirm}
-          />
-          {confirmDialog ? (
-            <View
-              style={[
-                styles.dialogCard,
-                theme.shadows.lg,
-                {
-                  backgroundColor: theme.colors.surfaceElevated,
-                  borderColor: theme.colors.border,
-                  borderRadius: theme.radii.xl,
-                  padding: theme.spacing.lg,
-                  gap: theme.spacing.md,
-                },
-              ]}
-            >
-              <Text variant="heading">{confirmDialog.title}</Text>
-              <Text variant="body" color="textSecondary">
-                {confirmDialog.message}
-              </Text>
-              <View style={[styles.dialogActions, { gap: theme.spacing.sm }]}>
-                <Button
-                  label={confirmDialog.cancelLabel ?? t('common.cancel')}
-                  variant="outline"
-                  disabled={confirmBusy}
-                  onPress={closeConfirm}
-                  style={styles.dialogButton}
-                />
-                <Button
-                  label={confirmDialog.confirmLabel}
-                  variant={confirmDialog.destructive ? 'danger' : 'primary'}
-                  loading={confirmBusy}
-                  onPress={() => {
-                    void handleConfirmPress();
-                  }}
-                  style={styles.dialogButton}
-                />
-              </View>
+        {confirmDialog ? (
+          <>
+            <Text variant="body" color="textSecondary" align="center">
+              {confirmDialog.message}
+            </Text>
+            <View style={[styles.dialogActions, { gap: theme.spacing.sm }]}>
+              <GameButton
+                label={confirmDialog.cancelLabel ?? t('common.cancel')}
+                variant="parchment"
+                disabled={confirmBusy}
+                onPress={closeConfirm}
+                style={styles.dialogButton}
+              />
+              <GameButton
+                label={confirmDialog.confirmLabel}
+                variant={confirmDialog.destructive ? 'danger' : 'primary'}
+                loading={confirmBusy}
+                onPress={() => {
+                  void handleConfirmPress();
+                }}
+                style={styles.dialogButton}
+              />
             </View>
-          ) : null}
-        </View>
-      </Modal>
+          </>
+        ) : null}
+      </GameDialog>
 
-      {/* Centered Celebration Modal (Reward / Level-Up / Plant Unlock) */}
-      <Modal
+      {/* Illustrated Reward / Plant Unlock / Milestone Dialog */}
+      <RewardDialog
         visible={celebrationModal !== null}
-        transparent
-        animationType={reduceMotion ? 'none' : 'fade'}
-        statusBarTranslucent
-        onRequestClose={closeCelebration}
-      >
-        <View
-          style={[styles.dialogBackdrop, { backgroundColor: theme.colors.overlay }]}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('common.close')}
-            style={StyleSheet.absoluteFill}
-            onPress={closeCelebration}
-          />
-          {celebrationModal ? (
-            <View
-              style={[
-                styles.dialogCard,
-                styles.celebrationCard,
-                theme.shadows.lg,
-                {
-                  backgroundColor: theme.colors.surfaceElevated,
-                  borderColor: theme.colors.borderStrong,
-                  borderRadius: theme.radii.xl,
-                  padding: theme.spacing.xl,
-                  gap: theme.spacing.sm,
-                },
-              ]}
-            >
-              {celebrationModal.badgeText ? (
-                <StatusBadge
-                  label={celebrationModal.badgeText}
-                  tone="success"
-                />
-              ) : null}
-              {celebrationModal.imageSource ? (
-                <Image
-                  source={celebrationModal.imageSource}
-                  resizeMode="contain"
-                  style={styles.celebrationImage}
-                />
-              ) : null}
-              <Text variant="title" align="center">
-                {celebrationModal.title}
-              </Text>
-              <Text variant="body" color="textSecondary" align="center">
-                {celebrationModal.subtitle}
-              </Text>
-              <View style={{ width: '100%', marginTop: theme.spacing.xs }}>
-                <Button
-                  label={celebrationModal.actionLabel ?? t('common.close')}
-                  fullWidth
-                  onPress={closeCelebration}
-                />
-              </View>
-            </View>
-          ) : null}
-        </View>
-      </Modal>
+        title={celebrationModal?.title ?? ''}
+        subtitle={celebrationModal?.subtitle ?? ''}
+        badgeText={celebrationModal?.badgeText}
+        imageSource={celebrationModal?.imageSource}
+        actionLabel={celebrationModal?.actionLabel}
+        reduceMotion={reduceMotion}
+        onClose={closeCelebration}
+      />
     </>
   );
 }
@@ -285,13 +185,13 @@ const styles = StyleSheet.create({
     zIndex: 1000,
     alignItems: 'center',
   },
-  floatingBanner: {
+  floatingPress: {
     width: '100%',
     maxWidth: 440,
-    minHeight: 48,
+  },
+  bannerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
   },
   iconCircle: {
     width: 24,
@@ -303,26 +203,9 @@ const styles = StyleSheet.create({
   bannerMessage: {
     flex: 1,
   },
-  dialogBackdrop: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-  },
-  dialogCard: {
-    width: '100%',
-    maxWidth: 380,
-    borderWidth: 1,
-  },
-  celebrationCard: {
-    alignItems: 'center',
-  },
-  celebrationImage: {
-    width: 96,
-    height: 96,
-  },
   dialogActions: {
     flexDirection: 'row',
+    paddingTop: 4,
   },
   dialogButton: {
     flex: 1,

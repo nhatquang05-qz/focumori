@@ -1,6 +1,6 @@
 # Focumori — Art Direction & Prototype Asset Integration
 
-> **Status:** Phase 3.5C Selective Artwork V2 Integration Complete — **52 approved V2 assets integrated (Mori poses, 4-frame walk, decorations, trees, UI icons, effects). Original branding & logo locked (SHA-256 verified unchanged). Commercial visual sign-off remains pending until plant stages, remaining animations, and physical Android review are completed (see `docs/ASSET_REPLACEMENT_SPEC.md`).**
+> **Status:** Phase 3.6 Asset-Driven Cozy Game UI Architecture Ready — **52 approved V2 assets integrated, provisional SVG cozy game UI skin active across all primary screens, visible rarity removed in favor of natural botanical categories, original branding locked (SHA-256 verified). Commercial PNG UI skin pack (`docs/GAME_UI_ASSET_REQUIREMENTS.md`), HD plant/animation art, and on-device review remain pending.**
 
 ## 1. Visual Direction
 

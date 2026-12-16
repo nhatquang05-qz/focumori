@@ -1,15 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Redirect } from 'expo-router';
-import {
-  ActivityIndicator,
-  Image,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { focumoriAssets } from '@/assets/focumori';
-import { ErrorState, Screen, Text } from '@/components/ui';
+import { GameProgressBar, GameScreen } from '@/components/game-ui';
+import { ErrorState, Text } from '@/components/ui';
 import { useTranslation } from '@/locales';
 import {
   bootstrapApplication,
@@ -35,12 +30,23 @@ export default function StartupGateScreen() {
   const errorMessage = useAppStore(selectAppError);
 
   const [minDurationElapsed, setMinDurationElapsed] = useState(false);
+  const [loadProgress, setLoadProgress] = useState(0.18);
 
   useEffect(() => {
+    const start = Date.now();
+    const tick = setInterval(() => {
+      const elapsed = Date.now() - start;
+      setLoadProgress(Math.min(1, 0.18 + (elapsed / MIN_SPLASH_DURATION_MS) * 0.82));
+    }, 120);
     const timer = setTimeout(() => {
+      setLoadProgress(1);
       setMinDurationElapsed(true);
     }, MIN_SPLASH_DURATION_MS);
-    return () => clearTimeout(timer);
+
+    return () => {
+      clearInterval(tick);
+      clearTimeout(timer);
+    };
   }, []);
 
   const initialRoute = resolveInitialRoute(appStatus, onboardingCompleted);
@@ -54,7 +60,11 @@ export default function StartupGateScreen() {
   const logoHeight = Math.round(logoWidth / 2);
 
   return (
-    <Screen scrollable={false} contentContainerStyle={styles.screenContent}>
+    <GameScreen
+      scene="meadow"
+      scrollable={false}
+      contentContainerStyle={styles.screenContent}
+    >
       <View style={[styles.content, { gap: theme.spacing.md }]}>
         <View
           style={[
@@ -71,6 +81,13 @@ export default function StartupGateScreen() {
             style={{ width: logoWidth, height: logoHeight }}
           />
         </View>
+
+        <Image
+          source={focumoriAssets.mascot_welcome}
+          resizeMode="contain"
+          accessibilityIgnoresInvertColors
+          style={styles.moriHero}
+        />
 
         <View style={[styles.textBlock, { gap: theme.spacing.xxs }]}>
           <Text variant="subheading" color="primary" align="center">
@@ -90,15 +107,20 @@ export default function StartupGateScreen() {
             }}
           />
         ) : (
-          <View style={[styles.loadingRow, { gap: theme.spacing.xs }]}>
-            <ActivityIndicator size="small" color={theme.colors.primary} />
-            <Text variant="caption" color="textSecondary">
+          <View style={styles.loadingBlock}>
+            <GameProgressBar
+              progress={loadProgress}
+              height={14}
+              tone="leaf"
+              accessibilityLabel={t('app.preparingGarden')}
+            />
+            <Text variant="caption" color="textSecondary" align="center">
               {t('app.preparingGarden')}
             </Text>
           </View>
         )}
       </View>
-    </Screen>
+    </GameScreen>
   );
 }
 
@@ -110,7 +132,7 @@ const styles = StyleSheet.create({
   },
   content: {
     width: '100%',
-    maxWidth: 340,
+    maxWidth: 320,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -119,13 +141,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
+  moriHero: {
+    width: 112,
+    height: 112,
+  },
   textBlock: {
     alignItems: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
   },
-  loadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingTop: 12,
+  loadingBlock: {
+    width: '82%',
+    gap: 8,
+    paddingTop: 8,
   },
 });

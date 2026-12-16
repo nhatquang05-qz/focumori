@@ -1,51 +1,43 @@
-import type { PlantRarity } from '@/types';
+import type { BotanicalCategory } from '@/constants/botanical-categories';
 
-export type CollectionCategory = 'plants' | 'decorations';
-export type OwnershipFilter = 'all' | 'owned' | 'unlocked';
-export type RarityFilter = 'all' | PlantRarity;
-export type CollectionSortBy = 'default' | 'name' | 'rarity' | 'owned';
+export type CollectionTab = 'plants' | 'decorations';
+export type CollectionAvailabilityFilter = 'all' | 'grown' | 'available' | 'locked';
+export type BotanicalCategoryFilter = 'all' | BotanicalCategory;
+export type CollectionSortBy = 'default' | 'name' | 'owned';
 
 export interface FilterableCollectionEntry {
   id: string;
   name: string;
-  rarity: PlantRarity;
+  botanicalCategory: BotanicalCategory;
   ownedCount: number;
   isUnlocked: boolean;
   defaultOrder: number;
 }
 
-const RARITY_RANK: Record<PlantRarity, number> = {
-  common: 1,
-  uncommon: 2,
-  rare: 3,
-  epic: 4,
-  legendary: 5,
-};
-
 export interface CollectionFilterState {
-  category: CollectionCategory;
-  ownership: OwnershipFilter;
-  rarity: RarityFilter;
+  category: CollectionTab;
+  availability: CollectionAvailabilityFilter;
+  botanicalCategory: BotanicalCategoryFilter;
   sortBy: CollectionSortBy;
   searchQuery: string;
 }
 
-export function normalizeOwnershipForCategory(
-  category: CollectionCategory,
-  ownership: OwnershipFilter,
-): OwnershipFilter {
-  if (category === 'decorations' && ownership === 'unlocked') {
+export function normalizeAvailabilityForTab(
+  tab: CollectionTab,
+  availability: CollectionAvailabilityFilter,
+): CollectionAvailabilityFilter {
+  if (tab === 'decorations' && availability === 'available') {
     return 'all';
   }
-  return ownership;
+  return availability;
 }
 
 export function countActiveCollectionFilters(
-  rarity: RarityFilter,
+  botanicalCategory: BotanicalCategoryFilter,
   sortBy: CollectionSortBy,
 ): number {
   let count = 0;
-  if (rarity !== 'all') count += 1;
+  if (botanicalCategory !== 'all') count += 1;
   if (sortBy !== 'default') count += 1;
   return count;
 }
@@ -55,19 +47,29 @@ export function filterAndSortCollectionItems<T extends FilterableCollectionEntry
   state: CollectionFilterState,
 ): T[] {
   const query = state.searchQuery.trim().toLowerCase();
-  const effectiveOwnership = normalizeOwnershipForCategory(
+  const effectiveAvailability = normalizeAvailabilityForTab(
     state.category,
-    state.ownership,
+    state.availability,
   );
 
   const filtered = items.filter((item) => {
-    if (effectiveOwnership === 'owned' && item.ownedCount <= 0) {
+    if (effectiveAvailability === 'grown' && item.ownedCount <= 0) {
       return false;
     }
-    if (effectiveOwnership === 'unlocked' && !item.isUnlocked) {
+    if (
+      effectiveAvailability === 'available' &&
+      (!item.isUnlocked || item.ownedCount > 0)
+    ) {
       return false;
     }
-    if (state.rarity !== 'all' && item.rarity !== state.rarity) {
+    if (effectiveAvailability === 'locked' && item.isUnlocked) {
+      return false;
+    }
+    if (
+      state.category === 'plants' &&
+      state.botanicalCategory !== 'all' &&
+      item.botanicalCategory !== state.botanicalCategory
+    ) {
       return false;
     }
     if (query && !item.name.toLowerCase().includes(query)) {
@@ -80,13 +82,6 @@ export function filterAndSortCollectionItems<T extends FilterableCollectionEntry
   switch (state.sortBy) {
     case 'name':
       sorted.sort((a, b) => a.name.localeCompare(b.name));
-      break;
-    case 'rarity':
-      sorted.sort(
-        (a, b) =>
-          RARITY_RANK[b.rarity] - RARITY_RANK[a.rarity] ||
-          a.defaultOrder - b.defaultOrder,
-      );
       break;
     case 'owned':
       sorted.sort(

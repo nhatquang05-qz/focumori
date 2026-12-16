@@ -1,11 +1,15 @@
 import { Image, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Chip, ModalSheet, RarityBadge, Text } from '@/components/ui';
 import {
-  getPlantPreviewImage,
-  getPlantSpec,
-} from '@/features/collection/plant-assets';
-import { useTranslation } from '@/locales';
+  GameButton,
+  GameDialog,
+  IllustratedBadge,
+  PaperPanel,
+} from '@/components/game-ui';
+import { Text } from '@/components/ui';
+import { getBotanicalCategoryForPlant } from '@/constants/botanical-categories';
+import { getPlantPreviewImage } from '@/features/collection/plant-assets';
+import { useTranslation, type TranslationKey } from '@/locales';
 import { useAppTheme } from '@/theme';
 import type { FocusSession, RewardReceipt } from '@/types';
 
@@ -46,11 +50,11 @@ export function FocusSessionSummary({
   }
 
   const completedMinutes = secondsToWholeMinutes(session.actualDurationSeconds);
-  const spec = getPlantSpec(plantSlug);
+  const botanicalCat = getBotanicalCategoryForPlant(plantSlug);
   const didLevelUp = receipt !== null && receipt.levelAfter > receipt.levelBefore;
 
   return (
-    <ModalSheet visible title={t('focus.summaryTitle')} onClose={onFinish}>
+    <GameDialog visible title={t('focus.summaryTitle')} onClose={onFinish}>
       <View style={[styles.visualRow, { gap: theme.spacing.md }]}>
         <MoriAnimator
           mode="completed"
@@ -67,12 +71,12 @@ export function FocusSessionSummary({
 
       {didLevelUp ? (
         <View style={styles.levelUpRow}>
-          <Chip
+          <IllustratedBadge
             label={t('focus.summaryLevelUp', {
               before: receipt.levelBefore,
               after: receipt.levelAfter,
             })}
-            tone="success"
+            tone="leaf"
           />
         </View>
       ) : null}
@@ -81,7 +85,7 @@ export function FocusSessionSummary({
         {t('focus.summarySubtitle')}
       </Text>
 
-      <Card variant="muted" padding="sm" style={{ gap: theme.spacing.xs }}>
+      <PaperPanel padding="sm" style={{ gap: theme.spacing.xs }}>
         <View style={styles.detailRow}>
           <Text variant="caption" color="textSecondary">
             {t('focus.summaryDuration')}
@@ -96,23 +100,16 @@ export function FocusSessionSummary({
           </Text>
           <Text variant="bodyStrong">{categoryLabel}</Text>
         </View>
-        {session.title ? (
-          <View style={styles.detailRow}>
-            <Text variant="caption" color="textSecondary">
-              Task
-            </Text>
-            <Text variant="bodyStrong" numberOfLines={1}>
-              {session.title}
-            </Text>
-          </View>
-        ) : null}
         <View style={styles.detailRow}>
           <Text variant="caption" color="textSecondary">
             {t('focus.plantLabel')}
           </Text>
           <View style={styles.plantInfoRow}>
             <Text variant="bodyStrong">{plantName}</Text>
-            {spec ? <RarityBadge rarity={spec.rarity} /> : null}
+            <IllustratedBadge
+              label={t(`botanical.${botanicalCat}` as TranslationKey)}
+              tone="leaf"
+            />
           </View>
         </View>
 
@@ -122,7 +119,8 @@ export function FocusSessionSummary({
               {t('focus.summaryRewardsEarned')}
             </Text>
             <Text variant="bodyStrong" color="success">
-              +{receipt.leafEarned} {t('currency.leaf')} · +{receipt.expEarned} XP
+              +{receipt.leafEarned} {t('currency.leaf')} · +{receipt.expEarned}{' '}
+              {t('currency.carePoints')}
             </Text>
           </View>
         ) : (
@@ -130,18 +128,18 @@ export function FocusSessionSummary({
             {t('focus.summaryNoRewardShort')}
           </Text>
         )}
-      </Card>
+      </PaperPanel>
 
       <View style={[styles.breakRow, { gap: theme.spacing.xs }]}>
-        <Button
+        <GameButton
           label={t('focus.startShortBreak', { minutes: shortBreakMinutes })}
-          variant="outline"
+          variant="parchment"
           onPress={() => onStartBreak('short')}
           style={styles.breakBtn}
         />
-        <Button
+        <GameButton
           label={t('focus.startLongBreak', { minutes: longBreakMinutes })}
-          variant="outline"
+          variant="parchment"
           onPress={() => onStartBreak('long')}
           style={styles.breakBtn}
         />
@@ -149,21 +147,21 @@ export function FocusSessionSummary({
 
       <View style={[styles.breakRow, { gap: theme.spacing.xs }]}>
         {receipt?.userPlantId ? (
-          <Button
+          <GameButton
             label={t('focus.addPlantToGarden')}
-            variant="secondary"
+            variant="wood"
             onPress={onAddToGarden}
             style={styles.breakBtn}
           />
         ) : null}
-        <Button
+        <GameButton
           label={t('focus.finishSession')}
           variant="primary"
           onPress={onFinish}
           style={styles.breakBtn}
         />
       </View>
-    </ModalSheet>
+    </GameDialog>
   );
 }
 

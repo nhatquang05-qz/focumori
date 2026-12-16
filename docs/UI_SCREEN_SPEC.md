@@ -33,3 +33,10 @@
 - Prototype art pack (`assets/focumori/`) remains active and rejected for commercial release; see `docs/ASSET_REPLACEMENT_SPEC.md` and `docs/ART_DIRECTION.md`.
 - `app-icon.png` has pre-baked rounded corners and `android-icon-monochrome.png` is a placeholder geometric silhouette.
 - Remaining 17 illustrated plant sets are intentionally kept out of SQLite `plant_catalog` until Phase 4.
+
+
+## Phase 3.6 Game UI Transformation Update
+- Replaced generic white-card surfaces and the default tab bar with illustrated cozy game UI primitives (`src/components/game-ui/`, `GameScreen`, `IllustratedBackground`, `PaperPanel`, `WoodenPanel`, `BotanicalFrame`, `GameButton`, `BotanicalTimer`, `GameTabBar`, `GameDialog`, `RewardDialog`, `GamePriceTag`, `GameInventorySlot`).
+- Removed all visible RPG rarity labels/badges/filters/sorts from the UX and replaced them with 6 natural botanical categories (`docs/BOTANICAL_CATEGORIES.md`).
+- Updated EN/VI copy to warm, gentle gardening terminology.
+- Missing commercial hand-painted PNG UI skin assets are explicitly tracked in `docs/GAME_UI_ASSET_REQUIREMENTS.md`.

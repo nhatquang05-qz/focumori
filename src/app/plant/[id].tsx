@@ -2,22 +2,26 @@ import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image, StyleSheet, View } from 'react-native';
 
+import {
+  BotanicalFrame,
+  GameButton,
+  GameScreen,
+  IllustratedBadge,
+  PaperPanel,
+} from '@/components/game-ui';
 import { mapErrorToFriendlyMessage, popupApi } from '@/components/popup';
 import {
   AppHeader,
-  Button,
-  Card,
   EmptyState,
-  RarityBadge,
-  Screen,
   SectionHeader,
   StatusBadge,
   Text,
 } from '@/components/ui';
+import { getBotanicalCategoryForPlant } from '@/constants/botanical-categories';
 import { resolvePlantDetailById } from '@/features/collection/plant-assets';
 import { secondsToWholeMinutes } from '@/features/focus/duration-utils';
 import { unlockPlantSpecies } from '@/features/shop/shop-service';
-import { useTranslation } from '@/locales';
+import { useTranslation, type TranslationKey } from '@/locales';
 import {
   selectGardenItems,
   selectPlantCatalog,
@@ -58,23 +62,27 @@ export default function PlantDetailScreen() {
 
   if (!detail) {
     return (
-      <Screen contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}>
+      <GameScreen
+        scene="notebook"
+        contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}
+      >
         <AppHeader title={t('plantDetail.title')} showBack />
-        <Card variant="muted">
+        <PaperPanel>
           <EmptyState
             title={t('plantDetail.notFoundTitle')}
             description={t('plantDetail.notFoundBody')}
             actionLabel={t('common.back')}
             onAction={() => router.back()}
           />
-        </Card>
-      </Screen>
+        </PaperPanel>
+      </GameScreen>
     );
   }
 
   const displayName = locale === 'vi' ? detail.nameVi : detail.nameEn;
   const displayDesc = locale === 'vi' ? detail.descVi : detail.descEn;
   const matureStage = detail.stages[detail.stages.length - 1];
+  const botanicalCat = getBotanicalCategoryForPlant(detail.slug);
 
   const handleUnlock = async () => {
     if (busy) return;
@@ -97,10 +105,13 @@ export default function PlantDetailScreen() {
   };
 
   return (
-    <Screen contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}>
+    <GameScreen
+      scene="notebook"
+      contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}
+    >
       <AppHeader title={displayName} showBack />
 
-      <Card variant="elevated" style={[styles.heroCard, { gap: theme.spacing.sm }]}>
+      <BotanicalFrame padding="lg" style={[styles.heroCard, { gap: theme.spacing.sm }]}>
         <Image
           source={matureStage.source}
           resizeMode="contain"
@@ -109,7 +120,10 @@ export default function PlantDetailScreen() {
         />
 
         <View style={[styles.badgeRow, { gap: theme.spacing.xs }]}>
-          <RarityBadge rarity={detail.rarity} />
+          <IllustratedBadge
+            label={t(`botanical.${botanicalCat}` as TranslationKey)}
+            tone="leaf"
+          />
           <StatusBadge
             label={
               detail.isStarter
@@ -131,22 +145,13 @@ export default function PlantDetailScreen() {
             min: secondsToWholeMinutes(detail.minFocusSeconds),
           })}
         </Text>
-      </Card>
+      </BotanicalFrame>
 
-      <Card style={{ gap: theme.spacing.sm }}>
+      <PaperPanel style={{ gap: theme.spacing.sm }}>
         <SectionHeader title={t('plantDetail.growthStages')} />
         <View style={[styles.stageRow, { gap: theme.spacing.xs }]}>
           {detail.stages.map((stage) => (
-            <View
-              key={stage.stage}
-              style={[
-                styles.stageCell,
-                {
-                  backgroundColor: theme.colors.surfaceMuted,
-                  borderRadius: theme.radii.sm,
-                },
-              ]}
-            >
+            <View key={stage.stage} style={styles.stageCell}>
               <Image
                 source={stage.source}
                 resizeMode="contain"
@@ -159,9 +164,9 @@ export default function PlantDetailScreen() {
             </View>
           ))}
         </View>
-      </Card>
+      </PaperPanel>
 
-      <Card variant="muted" style={{ gap: theme.spacing.sm }}>
+      <PaperPanel style={{ gap: theme.spacing.sm }}>
         <SectionHeader title={t('plantDetail.ownershipSection')} />
         <Text variant="body" color="textSecondary">
           {!detail.isUnlocked
@@ -175,7 +180,7 @@ export default function PlantDetailScreen() {
         </Text>
 
         {!detail.isUnlocked ? (
-          <Button
+          <GameButton
             label={`${t('plantDetail.unlockNow')} (${detail.unlockCostLeaf} ${t('currency.leaf')}${detail.unlockCostDew > 0 ? ` · ${detail.unlockCostDew} ${t('currency.dew')}` : ''})`}
             loading={busy}
             fullWidth
@@ -184,8 +189,8 @@ export default function PlantDetailScreen() {
             }}
           />
         ) : null}
-      </Card>
-    </Screen>
+      </PaperPanel>
+    </GameScreen>
   );
 }
 
@@ -199,15 +204,10 @@ const styles = StyleSheet.create({
   heroCard: {
     alignItems: 'center',
   },
-  heroArtBox: {
-    width: 148,
-    height: 148,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   heroImage: {
-    width: 116,
-    height: 116,
+    width: 120,
+    height: 120,
+    alignSelf: 'center',
   },
   badgeRow: {
     flexDirection: 'row',
@@ -221,8 +221,7 @@ const styles = StyleSheet.create({
   stageCell: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 4,
+    paddingVertical: 6,
     gap: 4,
   },
   stageImage: {

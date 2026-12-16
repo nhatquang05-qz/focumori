@@ -2,9 +2,9 @@
 
 ## Current Phase
 
-- **Phase:** `Phase 3.5C — Original Artwork Integration & Visual Polish`
+- **Phase:** `Phase 3.6 — Full Asset-Driven Cozy Game UI Transformation`
 - **Version:** `0.1.0`
-- **Status:** Selective Asset Integration Complete (52 approved V2 assets integrated, original branding SHA-256 locked, all automated checks and Android Hermes bundle export passing; physical Android device review and commercial HD plant/animation/icon sign-off pending)
+- **Status:** Asset-Driven Game UI Architecture Ready (SVG-backed cozy game UI library, custom wooden `GameTabBar`, illustrated backgrounds/panels/buttons/dialogs/timer, botanical categories replacing all visible rarity UX, gentle EN/VI copy, all 37 automated tests + lint + typecheck + doctor + Android Hermes bundle export passing; hand-painted PNG UI skin pack, HD plant/animation art, and physical Android review pending)
 
 ## Completed Milestones
 

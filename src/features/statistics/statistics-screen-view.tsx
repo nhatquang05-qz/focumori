@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
+import { router } from 'expo-router';
 import { Image, StyleSheet, View } from 'react-native';
 
 import { focumoriAssets } from '@/assets/focumori';
 import {
   AppHeader,
+  Button,
   Card,
   Chip,
   EmptyState,
@@ -14,8 +16,14 @@ import {
   Text,
 } from '@/components/ui';
 import { secondsToWholeMinutes } from '@/features/focus/duration-utils';
-import { useTranslation } from '@/locales';
-import { selectSettings, useFocusStore, useSettingsStore } from '@/stores';
+import { useTranslation, type TranslationKey } from '@/locales';
+import {
+  selectAllCompletedSessions,
+  selectFocusCategories,
+  selectSettings,
+  useFocusStore,
+  useSettingsStore,
+} from '@/stores';
 import { useAppTheme } from '@/theme';
 
 import { computeStatistics, type StatsPeriod } from './stats-calculator';
@@ -24,25 +32,35 @@ export function StatisticsScreenView() {
   const theme = useAppTheme();
   const { t } = useTranslation();
 
-  const sessions = useFocusStore((state) => state.sessions);
+  const allCompletedSessions = useFocusStore(selectAllCompletedSessions);
+  const categories = useFocusStore(selectFocusCategories);
   const settings = useSettingsStore(selectSettings);
 
   const [period, setPeriod] = useState<StatsPeriod>('today');
   const dailyGoalSeconds = settings?.dailyFocusGoalSeconds ?? 3600;
 
   const stats = useMemo(
-    () => computeStatistics(sessions, period, dailyGoalSeconds),
-    [sessions, period, dailyGoalSeconds],
+    () => computeStatistics(allCompletedSessions, period, dailyGoalSeconds),
+    [allCompletedSessions, period, dailyGoalSeconds],
   );
 
-  const totalMinutes = secondsToWholeMinutes(stats.totalFocusedSeconds);
-  const formattedTotalTime =
-    totalMinutes >= 60
+  const formatDuration = (seconds: number) => {
+    const mins = secondsToWholeMinutes(seconds);
+    return mins >= 60
       ? t('common.hoursMinutes', {
-          hours: Math.floor(totalMinutes / 60),
-          minutes: totalMinutes % 60,
+          hours: Math.floor(mins / 60),
+          minutes: mins % 60,
         })
-      : t('common.minutesShort', { count: totalMinutes });
+      : t('common.minutesShort', { count: mins });
+  };
+
+  const resolveCategoryName = (categoryId: string) => {
+    const found = categories.find((c) => c.id === categoryId);
+    if (!found) return t('categories.other');
+    return found.isDefault
+      ? t(found.labelKey as TranslationKey)
+      : found.labelKey;
+  };
 
   return (
     <Screen contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}>
@@ -64,29 +82,49 @@ export function StatisticsScreenView() {
           selected={period === 'month'}
           onPress={() => setPeriod('month')}
         />
+        <Chip
+          label={t('statistics.periodAll')}
+          selected={period === 'all'}
+          onPress={() => setPeriod('all')}
+        />
       </View>
 
       <View style={[styles.statGrid, { gap: theme.spacing.sm }]}>
         <StatCard
           label={t('statistics.totalFocused')}
-          value={formattedTotalTime}
+          value={formatDuration(stats.totalFocusedSeconds)}
         />
         <StatCard
           label={t('statistics.completedSessions')}
           value={String(stats.completedSessionCount)}
         />
         <StatCard
+          label={t('statistics.averageSession')}
+          value={formatDuration(stats.averageSessionSeconds)}
+        />
+        <StatCard
+          label={t('statistics.longestSession')}
+          value={formatDuration(stats.longestSessionSeconds)}
+        />
+        <StatCard
           label={t('statistics.streak')}
           value={t('common.daysCount', { count: stats.streakDays })}
         />
         <StatCard
-          label={t('statistics.dailyGoal')}
-          value={`${Math.round(stats.dailyGoalProgress * 100)}%`}
+          label={t('statistics.longestStreak')}
+          value={t('common.daysCount', { count: stats.longestStreakDays })}
         />
       </View>
 
       <Card style={{ gap: theme.spacing.sm }}>
-        <SectionHeader title={t('statistics.dailyGoal')} />
+        <SectionHeader
+          title={t('statistics.dailyGoal')}
+          rightSlot={
+            <Text variant="label" color="primary">
+              {Math.round(stats.dailyGoalProgress * 100)}%
+            </Text>
+          }
+        />
         <ProgressBar
           progress={stats.dailyGoalProgress}
           tone="focus"
@@ -130,8 +168,69 @@ export function StatisticsScreenView() {
         </View>
       </Card>
 
+      {/* 28-Day Activity Heatmap */}
+      <Card style={{ gap: theme.spacing.sm }}>
+        <SectionHeader title={t('statistics.heatmapTitle')} />
+        <View style={styles.heatmapGrid}>
+          {stats.heatmap28Days.map((cell) => {
+            const bg =
+              cell.intensity === 0
+                ? theme.colors.surfaceMuted
+                : cell.intensity === 1
+                  ? theme.colors.leafSurface
+                  : cell.intensity === 2
+                    ? theme.colors.borderStrong
+                    : theme.colors.primary;
+            return (
+              <View
+                key={cell.dateKey}
+                accessibilityLabel={`${cell.dateKey}: ${secondsToWholeMinutes(cell.seconds)}m`}
+                style={[
+                  styles.heatCell,
+                  { backgroundColor: bg, borderRadius: 4 },
+                ]}
+              />
+            );
+          })}
+        </View>
+      </Card>
+
+      {/* Category Breakdown */}
+      {stats.categoryDistribution.length > 0 ? (
+        <Card style={{ gap: theme.spacing.sm }}>
+          <SectionHeader title={t('statistics.categoriesTitle')} />
+          {stats.categoryDistribution.map((entry) => (
+            <View key={entry.categoryId} style={{ gap: 4 }}>
+              <View style={styles.historyRow}>
+                <Text variant="caption" color="textPrimary">
+                  {resolveCategoryName(entry.categoryId)}
+                </Text>
+                <Text variant="caption" color="textSecondary">
+                  {formatDuration(entry.totalSeconds)} ({entry.sessionCount})
+                </Text>
+              </View>
+              <ProgressBar
+                progress={entry.ratio}
+                tone="primary"
+                height={6}
+                accessibilityLabel={resolveCategoryName(entry.categoryId)}
+              />
+            </View>
+          ))}
+        </Card>
+      ) : null}
+
       <View style={[styles.historyBlock, { gap: theme.spacing.xs }]}>
-        <SectionHeader title={t('statistics.historyTitle')} />
+        <SectionHeader
+          title={t('statistics.historyTitle')}
+          rightSlot={
+            <Button
+              label={t('statistics.viewFullHistory')}
+              variant="ghost"
+              onPress={() => router.push('/history')}
+            />
+          }
+        />
 
         {stats.filteredSessions.length === 0 ? (
           <Card variant="muted">
@@ -148,7 +247,7 @@ export function StatisticsScreenView() {
             />
           </Card>
         ) : (
-          stats.filteredSessions.slice(0, 10).map((session) => (
+          stats.filteredSessions.slice(0, 8).map((session) => (
             <Card key={session.id} padding="sm">
               <View style={styles.historyRow}>
                 <View style={styles.historyText}>
@@ -215,6 +314,15 @@ const styles = StyleSheet.create({
   barFill: {
     width: '100%',
   },
+  heatmapGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  heatCell: {
+    width: 22,
+    height: 22,
+  },
   historyBlock: {
     width: '100%',
   },
@@ -229,7 +337,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   emptyMascot: {
-    width: 88,
-    height: 88,
+    width: 84,
+    height: 84,
   },
 });

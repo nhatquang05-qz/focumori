@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { bootstrapApplication } from '@/services/app-bootstrap';
@@ -24,6 +26,7 @@ function RootNavigator() {
         <Stack.Screen name="shop" />
         <Stack.Screen name="rewards" />
         <Stack.Screen name="achievements" />
+        <Stack.Screen name="history" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="plant/[id]" />
         <Stack.Screen name="dev-asset-review" />
@@ -38,8 +41,16 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <SafeAreaProvider>
-      <RootNavigator />
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <SafeAreaProvider>
+        <RootNavigator />
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+});

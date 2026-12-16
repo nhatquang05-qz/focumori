@@ -66,7 +66,7 @@ registerHooks({
         shortCircuit: true,
       };
     }
-    if (url.endsWith('.png')) {
+    if (url.endsWith('.png') || url.endsWith('.wav')) {
       return {
         format: 'commonjs',
         source: 'module.exports = 1;',

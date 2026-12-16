@@ -74,16 +74,15 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DATABASE_SCHEMA.md](d
 
 ## Current Project Status
 
-- **Current Phase:** Phase 2.1 — Focus Timer Engine (`v0.1.0`)
-- **Status:** Timestamp-driven Focus Timer Engine, serialized SQLite lifecycle controller, startup & foreground reconciliation, upgraded radial `TimerRing`, frame-based `MoriAnimator`, completion summary, transient break timers, and active-session navigation banner are implemented and tested. Ready for Phase 2.2 (Notifications, Audio & Haptics).
+- **Current Phase:** Mega Phase 3.0 — Complete Pre-Monetization Application (`v0.1.0`)
+- **Status:** Complete offline Android MVP implemented: 6-mode Focus Engine (with Stopwatch, Notifications, Offline Ambient Audio Mixer, Haptics, Keep-Awake), atomic session rewards, 20-species plant catalog, interactive Isometric Garden Engine & Editor, Inventory, Shop, Daily Missions, 7-Day Login, Streaks, 26 Achievements, custom Categories, paginated History, full Statistics, and local Backup/Restore.
 
-For detailed progress, decisions, and upcoming milestones, see:
+For detailed progress, decisions, and release guides, see:
+- [docs/MEGA_PHASE_PROGRESS.md](docs/MEGA_PHASE_PROGRESS.md)
 - [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md)
-- [docs/FOCUS_TIMER_ENGINE.md](docs/FOCUS_TIMER_ENGINE.md)
-- [docs/NAVIGATION.md](docs/NAVIGATION.md)
-- [docs/UI_SCREEN_SPEC.md](docs/UI_SCREEN_SPEC.md)
-- [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md)
-- [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md)
-- [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md)
-- [docs/ROADMAP.md](docs/ROADMAP.md)
-- [docs/CHANGELOG.md](docs/CHANGELOG.md)
+- [docs/FINAL_AUDIT.md](docs/FINAL_AUDIT.md)
+- [docs/ANDROID_BUILD_GUIDE.md](docs/ANDROID_BUILD_GUIDE.md)
+- [docs/GOOGLE_PLAY_RELEASE_CHECKLIST.md](docs/GOOGLE_PLAY_RELEASE_CHECKLIST.md)
+- [docs/MONETIZATION_NEXT_PHASE.md](docs/MONETIZATION_NEXT_PHASE.md)
+- [docs/TESTING_REPORT.md](docs/TESTING_REPORT.md)
+- [docs/MANUAL_ANDROID_QA.md](docs/MANUAL_ANDROID_QA.md)

@@ -201,7 +201,8 @@ describe('Focumori Phase 2.1 — Focus Timer Engine', () => {
     const reconciled = await reconcileActiveFocusSession(time.clock);
     assert.equal(reconciled.action, 'completed');
     assert.equal(reconciled.completedSession?.actualDurationSeconds, 1500);
-    assert.equal(reconciled.completedSession?.rewardStatus, 'pending');
+    assert.equal(reconciled.completedSession?.rewardStatus, 'granted');
+    assert.equal(reconciled.rewardReceipt?.leafEarned, 25);
     assert.equal(await getActiveFocusSession(getDatabase()), null);
 
     // Repeated reconcile does not duplicate completion
@@ -368,6 +369,9 @@ describe('Focumori Phase 2.1 — Focus Timer Engine', () => {
       userId: 'default-user',
       categoryId: 'cat-study',
       title: null,
+      focusMode: 'pomodoro' as const,
+      sessionNote: null,
+      notificationId: null,
       plannedDurationSeconds: 1000,
       actualDurationSeconds: 200,
       startedAt: '2026-12-16T10:00:00.000Z',

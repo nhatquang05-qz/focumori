@@ -142,13 +142,13 @@ describe('Focumori Phase 1.4 — Navigation, Onboarding, Settings & Domain Views
 
     const clover = resolvePlantDetailById('plant-clover', catalog, []);
     assert.ok(clover);
-    assert.equal(clover?.isCatalogEntry, true);
+    assert.equal(clover?.isStarter, true);
     assert.equal(clover?.ownedCount, 0);
     assert.equal(clover?.stages.length, 4);
 
-    const preview = resolvePlantDetailById('preview-lavender', catalog, []);
-    assert.ok(preview);
-    assert.equal(preview?.isCatalogEntry, false);
+    const lavender = resolvePlantDetailById('plant-lavender', catalog, []);
+    assert.ok(lavender);
+    assert.equal(lavender?.isStarter, false);
 
     assert.equal(resolvePlantDetailById('does-not-exist', catalog, []), null);
     assert.equal(resolvePlantDetailById('', catalog, []), null);
@@ -173,6 +173,8 @@ describe('Focumori Phase 1.4 — Navigation, Onboarding, Settings & Domain Views
         userId: 'default-user',
         categoryId: 'cat-study',
         title: 'Reading',
+        focusMode: 'pomodoro',
+        sessionNote: null,
         plannedDurationSeconds: 1800,
         actualDurationSeconds: 1800,
         startedAt: '2026-12-16T09:00:00.000Z',
@@ -190,6 +192,8 @@ describe('Focumori Phase 1.4 — Navigation, Onboarding, Settings & Domain Views
         userId: 'default-user',
         categoryId: 'cat-work',
         title: 'Cancelled draft',
+        focusMode: 'pomodoro',
+        sessionNote: null,
         plannedDurationSeconds: 1500,
         actualDurationSeconds: 300,
         startedAt: '2026-12-16T10:00:00.000Z',

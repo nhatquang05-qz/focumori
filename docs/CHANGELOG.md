@@ -2,6 +2,20 @@
 
 All notable changes to Focumori are documented in this file.
 
+## [0.1.0] — Mega Phase 3.0: Complete Pre-Monetization Application
+
+### Added
+- Migration `002_mega_phase_schema`: added `reward_receipts`, `unlocked_species`, `reward_claims`, `daily_login_state`, `achievements_state`, and extended columns on `focus_sessions`, `active_focus_session`, `user_settings`, `plant_catalog`, `user_plants`, `item_catalog`, and `garden_items` (including Clover `max_growth_stage = 4` fix).
+- 7 Expo SDK 58 packages: `expo-notifications`, `expo-audio`, `expo-haptics`, `expo-keep-awake`, `expo-file-system`, `expo-sharing`, `expo-document-picker`.
+- 12 locally generated procedural offline WAV audio files (`assets/audio/*.wav`) for cues and 8 ambient soundscapes.
+- Complete Focus Engine: 6 modes (Quick, Pomodoro, Deep, Long, Custom, Stopwatch), task/note fields, fullscreen distraction-free mode, ambient mixer, local notifications, haptics, and keep-awake.
+- Atomic session rewards (`src/features/economy/reward-service.ts`), pending reward recovery, level progression (`100 + (level-1)*50`), and Wallet & Ledger UI.
+- Complete 20-species plant catalog and 14 garden/shop items (`src/constants/balancing.ts`, `src/features/collection/plant-assets.ts`).
+- Interactive Isometric Garden Engine & Editor (`src/features/garden/isometric-garden-canvas.tsx`, `isometric-math.ts`, `garden-engine-service.ts`) with pan/pinch/reset camera, multi-tile footprints, move/rotate/store, searchable Inventory sheet, and atomic garden expansion (`6×6` to `16×16`).
+- Functional offline Shop (`src/app/shop.tsx`), Daily Missions / 7-Day Login / Streaks (`src/app/rewards.tsx`), 26 Achievements (`src/app/achievements.tsx`), paginated Focus History (`src/app/history.tsx`), custom Focus Categories CRUD, and 28-day Statistics heatmap.
+- Local JSON Backup Export, validated atomic Restore, and explicit confirmed Reset (`src/services/backup-service.ts`).
+- `eas.json`, comprehensive `tests/mega-phase-30.test.ts`, and full Milestone Q documentation suite.
+
 ## [0.1.0] — Phase 2.1: Focus Timer Engine
 
 ### Added

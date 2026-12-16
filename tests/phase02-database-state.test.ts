@@ -77,7 +77,7 @@ describe('Focumori Phase 0.2 — Database & State Foundation', () => {
 
     const init = await initializeDatabase();
     assert.equal(init.status, 'ready');
-    assert.equal(init.schemaVersion, 1);
+    assert.equal(init.schemaVersion, 2);
 
     const db = getDatabase();
     const profile = await getUserProfile(db);
@@ -113,9 +113,12 @@ describe('Focumori Phase 0.2 — Database & State Foundation', () => {
     );
 
     const plants = await getPlantCatalog(db);
-    assert.equal(plants.length, 3);
+    assert.equal(plants.length, 20);
     assert.deepEqual(
-      plants.map((p) => p.slug).sort(),
+      plants
+        .filter((p) => p.isStarter)
+        .map((p) => p.slug)
+        .sort(),
       ['clover', 'daisy', 'sunflower'],
     );
   });
@@ -140,7 +143,7 @@ describe('Focumori Phase 0.2 — Database & State Foundation', () => {
     const categories = await getFocusCategories(db);
     const plants = await getPlantCatalog(db);
     assert.equal(categories.length, 5);
-    assert.equal(plants.length, 3);
+    assert.equal(plants.length, 20);
   });
 
   it('persists wallet mutations atomically, rejects insufficient balances, and prevents duplicate rewards', async () => {
@@ -212,9 +215,9 @@ describe('Focumori Phase 0.2 — Database & State Foundation', () => {
 
     await addLeaf(50, 'pre_migration_bonus', {}, db);
 
-    const migration002: Migration = {
-      version: 2,
-      name: '002_add_profile_bio_test',
+    const migration003: Migration = {
+      version: 3,
+      name: '003_add_profile_bio_test',
       up: async (client) => {
         await client.execAsync(
           'ALTER TABLE user_profile ADD COLUMN bio TEXT DEFAULT NULL;',
@@ -222,9 +225,9 @@ describe('Focumori Phase 0.2 — Database & State Foundation', () => {
       },
     };
 
-    const nextVersion = await runMigrations(db, [...MIGRATIONS, migration002]);
-    assert.equal(nextVersion, 2);
-    assert.equal(await getCurrentSchemaVersion(db), 2);
+    const nextVersion = await runMigrations(db, [...MIGRATIONS, migration003]);
+    assert.equal(nextVersion, 3);
+    assert.equal(await getCurrentSchemaVersion(db), 3);
 
     const wallet = await getWallet(db);
     assert.equal(wallet.leafBalance, 150);
@@ -396,13 +399,13 @@ describe('Focumori Phase 0.2 — Database & State Foundation', () => {
 
     assert.equal(useAppStore.getState().status, 'ready');
     assert.equal(useAppStore.getState().dbInitialized, true);
-    assert.equal(useAppStore.getState().schemaVersion, 1);
+    assert.equal(useAppStore.getState().schemaVersion, 2);
     assert.equal(useUserStore.getState().profile?.displayName, 'Gardener');
     assert.equal(useSettingsStore.getState().settings?.theme, 'system');
     assert.equal(useWalletStore.getState().wallet?.leafBalance, 100);
     assert.equal(useFocusStore.getState().categories.length, 5);
-    assert.equal(useGardenStore.getState().plantCatalog.length, 3);
-    assert.equal(useInventoryStore.getState().items.length, 0);
+    assert.equal(useGardenStore.getState().plantCatalog.length, 20);
+    assert.equal(useInventoryStore.getState().items.length, 3);
   });
 
   it('retains persisted wallet, profile, and session data across simulated app restarts', async () => {

@@ -152,7 +152,9 @@ Placed items on the user's garden grid with `UNIQUE (user_id, grid_x, grid_y)`, 
 
 ## 3. Migration Strategy
 
-- Migrations live in `src/database/migrations/` and are registered in ascending numeric order in `MIGRATIONS`.
+- Migrations live in `src/database/migrations/` and are registered in ascending numeric order in `MIGRATIONS`:
+  - `001_initial_schema`: 14 foundational tables.
+  - `002_mega_phase_schema`: non-destructive `ALTER TABLE` extensions (`focus_mode`, `session_note`, `notification_id`, audio/reminder/keep-awake settings, plant unlock metadata, Clover `max_growth_stage = 4` fix, `user_plants` session provenance, `garden_items` multi-tile footprints) plus 5 new tables (`reward_receipts`, `unlocked_species`, `reward_claims`, `daily_login_state`, `achievements_state`) and composite indexes.
 - On startup, `runMigrations(db)` ensures `schema_migrations` exists, compares registered versions against applied versions, and runs each pending migration inside its own SQLite transaction.
 - Existing databases are never dropped or recreated during normal startup. All migrations must be forward-only and preserve existing user data.
 

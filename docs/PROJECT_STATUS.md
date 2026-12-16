@@ -2,45 +2,23 @@
 
 ## Current Phase
 
-- **Phase:** `2.1 — Focus Timer Engine`
+- **Phase:** `Mega Phase 3.0 — Complete Pre-Monetization Application`
 - **Version:** `0.1.0`
-- **Status:** Complete (all automated checks passing; ready for Phase 2.2)
+- **Status:** Pre-Monetization Code Complete (all automated checks and Android JS bundle export passing; physical Android QA, final-art replacement, and signing credentials pending)
 
-## Completed Tasks
+## Completed Milestones (A – Q)
 
-### Phase 0.1 — Project Foundation
-- Configured `app.json` (`Focumori`, `com.focumori.app`, `portrait`, `automatic` theme), ESLint, TypeScript strict mode, modular folder structure, and core documentation.
+- **Phase 0.1 – 2.1:** Foundation, SQLite/Zustand architecture, branding/design system, 5-tab navigation, and timestamp-driven Focus Timer Engine.
+- **Mega Phase 3.0:**
+  - **Milestone A–B:** Installed 7 SDK 58 packages (`expo-notifications`, `expo-audio`, `expo-haptics`, `expo-keep-awake`, `expo-file-system`, `expo-sharing`, `expo-document-picker`) with `microphonePermission: false` and `recordAudioAndroid: false`. Implemented 6 focus modes (including Stopwatch), task/note fields, fullscreen distraction-free mode, local notifications, 4 UI chimes, 8 offline procedural ambient tracks (mixer up to 3 tracks), haptics, and keep-awake.
+  - **Milestone C–E:** Implemented Migration `002_mega_phase_schema`, atomic session reward granting (`Leaf = floor(sec/60)`, `EXP = floor(sec/60)`, 1 mature plant, `reward_receipts`), pending Phase 2.1 reward recovery, multi-level-up progression (`100 + (level-1)*50`), Wallet & Ledger UI, all 20 plant species, Clover 4-stage fix, and permanent species unlocks.
+  - **Milestone F–H:** Built interactive `IsometricGardenCanvas` (Gesture Handler + Reanimated pan/pinch/double-tap, depth sorting), View/Edit modes, multi-tile collisions, move/rotate/store, atomic garden expansion (`6×6` to `16×16`), searchable Inventory sheet, 20-species Collection, and functional atomic Shop.
+  - **Milestone I–K:** Implemented 4 Daily Missions, 7-Day Login cycle, Streaks, 26 Achievements with idempotent `reward_claims`, custom Focus Categories CRUD, paginated `/history`, full Today/7d/30d/All Statistics + 28-day heatmap, complete Settings, versioned JSON Backup/Restore, and confirmed Reset All Data.
+  - **Milestone L–Q:** Removed prototype preview copy, achieved 100% EN/VI localization parity, added `eas.json`, passed 28/28 automated tests + lint + typecheck + doctor + Android JS bundle export, and completed full technical & Play Store release documentation.
 
-### Phase 0.2 — Database & State Management
-- Installed Expo Go-compatible `expo-sqlite`, `zustand`, and `@react-native-async-storage/async-storage`.
-- Implemented `focumori.db` (14 tables), versioned migrations, idempotent default seeding, Economy/Focus/Garden repositories & services, 7 modular Zustand stores, and automated SQLite integration tests.
+## Pending External / Pre-Publish Blockers
 
-### Phase 1.1–1.4 — Branding, Design System, Navigation & Main Screens
-- Integrated prototype art pack (`assets/focumori/`, 169 verified static requires), semantic light/dark theme tokens, EN/VI localization, 18 reusable accessible UI components, 3-step onboarding, 5-tab Expo Router architecture, functional persisted Settings, and secondary routes.
-
-### Phase 2.1 — Focus Timer Engine
-- Implemented timestamp-driven timer calculator (`src/features/focus/focus-timer-calculator.ts`) and typed lifecycle errors (`src/features/focus/focus-timer-types.ts`) with defensive backward/forward clock clamping, pause/resume exclusion, and visual plant growth stage mapping (`1..4`).
-- Hardened `src/database/repositories/focus-repository.ts` with transactional active-session exclusivity, strict transition validation, terminal session protection, stale-ID rejection, and SQLite date-range/aggregate statistics queries.
-- Implemented serialized lifecycle controller (`src/features/focus/focus-session-controller.ts`) preventing double-tap/concurrent duplicate starts and reconciling expired sessions before conflicting pause/cancel operations.
-- Extended `useFocusStore` with SQLite-first lifecycle actions, transient short/long break timers, completion summary state, and SQLite `completedSummary` aggregates; integrated startup reconciliation into `app-bootstrap.ts`.
-- Built `useFocusTimer` (local 1s UI refresh + `AppState` foreground reconciliation), `MoriAnimator` (frame-based `read`/`celebrate` sequences with background pause & reduced-motion support), upgraded radial `TimerRing`, `FocusSessionSummary`, and `ActiveSessionBanner` across tabs.
-- Updated `FocusScreenView` with live running/paused/break states, locked configuration while active, confirmation `ModalSheet` for cancellation, and full EN/VI localization parity.
-- Added automated Phase 2.1 test suite (`tests/phase21-focus-timer-engine.test.ts`) with deterministic controllable clocks and real SQLite3 persistence/restart tests.
-- Created `docs/FOCUS_TIMER_ENGINE.md` and updated `README.md`, `docs/PROJECT_STATUS.md`, `docs/CHANGELOG.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`, and `docs/UI_SCREEN_SPEC.md`.
-
-## Pending Tasks
-
-- Physical Android device / Expo Go manual testing of live timer, pause/resume, tab switching, backgrounding, and process termination recovery.
-- Phase 2.2: Local completion notifications, gentle audio cues, haptic feedback, and optional keep-awake.
-- Phase 2.3: Atomic Leaf/Dew/EXP reward granting (`reward_status: 'pending' -> 'granted'`) and starter plant ownership awarding.
-- Phase 3+: Production Garden Engine, Progression/Economy UI, Productivity enhancements, Monetization, QA, and Google Play release.
-
-## Known Issues
-
-- Physical Android device / emulator runtime testing has not yet been performed.
-- Offline OS clock forward-manipulation cannot be prevented without a remote time authority (documented in `docs/FOCUS_TIMER_ENGINE.md`).
-- Prototype art quality backlog remains tracked in `docs/ART_DIRECTION.md`.
-
-## Recommended Next Phase
-
-- **Phase 2.2 — Notifications, Audio & Haptics:** Connect persisted `soundEnabled` and `hapticsEnabled` settings to subtle completion/pause cues, schedule local completion notifications (`expo-notifications`), and add optional screen keep-awake during active focus sessions.
+- Physical Android device QA (`docs/MANUAL_ANDROID_QA.md`).
+- Final-art sign-off & replacement backlog (`docs/ART_DIRECTION.md`).
+- EAS project initialization, signing keystore setup, real screenshots, Feature Graphic, and hosted Privacy Policy URL.
+- Future Phase 6: Ethical Google AdMob monetization (`docs/MONETIZATION_NEXT_PHASE.md`).

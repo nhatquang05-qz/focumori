@@ -19,6 +19,7 @@ import {
   Text,
   WalletBadge,
 } from '@/components/ui';
+import { getLocalizedPlantName } from '@/features/collection/plant-assets';
 import { useTranslation, type TranslationKey } from '@/locales';
 import { useAppTheme } from '@/theme';
 
@@ -80,12 +81,10 @@ const MASCOT_SEQUENCES: readonly SequenceConfig[] = [
 
 const STARTER_PLANTS: readonly {
   id: string;
-  nameKey: TranslationKey;
   stages: readonly { labelKey: TranslationKey; source: ImageSourcePropType }[];
 }[] = [
   {
     id: 'clover',
-    nameKey: 'plants.clover.name',
     stages: [
       {
         labelKey: 'plants.stages.seedling',
@@ -107,7 +106,6 @@ const STARTER_PLANTS: readonly {
   },
   {
     id: 'sunflower',
-    nameKey: 'plants.sunflower.name',
     stages: [
       {
         labelKey: 'plants.stages.seedling',
@@ -129,7 +127,6 @@ const STARTER_PLANTS: readonly {
   },
   {
     id: 'daisy',
-    nameKey: 'plants.daisy.name',
     stages: [
       {
         labelKey: 'plants.stages.seedling',
@@ -180,7 +177,7 @@ const GARDEN_TILES: readonly {
 
 export default function DevAssetReviewScreen() {
   const theme = useAppTheme();
-  const { t } = useTranslation();
+  const { locale, t } = useTranslation();
 
   const [selectedSequenceId, setSelectedSequenceId] =
     useState<SequenceId>('walk');
@@ -384,7 +381,9 @@ export default function DevAssetReviewScreen() {
         <Text variant="heading">{t('assetReview.sectionStarterPlants')}</Text>
         {STARTER_PLANTS.map((plant) => (
           <View key={plant.id} style={{ gap: theme.spacing.xs }}>
-            <Text variant="bodyStrong">{t(plant.nameKey)}</Text>
+            <Text variant="bodyStrong">
+              {getLocalizedPlantName(plant.id, locale)}
+            </Text>
             <View style={[styles.stageRow, { gap: theme.spacing.xs }]}>
               {plant.stages.map((stage) => (
                 <View
@@ -400,7 +399,7 @@ export default function DevAssetReviewScreen() {
                   <Image
                     source={stage.source}
                     resizeMode="contain"
-                    accessibilityLabel={`${t(plant.nameKey)} — ${t(stage.labelKey)}`}
+                    accessibilityLabel={`${getLocalizedPlantName(plant.id, locale)} — ${t(stage.labelKey)}`}
                     style={styles.stageImage}
                   />
                   <Text variant="caption" color="textSecondary" align="center">

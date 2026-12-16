@@ -1,33 +1,40 @@
 import { Image, StyleSheet, View } from 'react-native';
 
-import { Button, Card, ModalSheet, Text } from '@/components/ui';
-import { getPlantPreviewImage } from '@/features/collection/plant-assets';
+import { Button, Card, Chip, ModalSheet, RarityBadge, Text } from '@/components/ui';
+import {
+  getPlantPreviewImage,
+  getPlantSpec,
+} from '@/features/collection/plant-assets';
 import { useTranslation } from '@/locales';
 import { useAppTheme } from '@/theme';
-import type { FocusSession } from '@/types';
+import type { FocusSession, RewardReceipt } from '@/types';
 
 import { secondsToWholeMinutes } from './duration-utils';
-import { MoriAnimator } from './mori-animator';
 import type { BreakKind } from './focus-timer-types';
+import { MoriAnimator } from './mori-animator';
 
 export interface FocusSessionSummaryProps {
   session: FocusSession | null;
+  receipt: RewardReceipt | null;
   categoryLabel: string;
   plantName: string;
   plantSlug: string;
   shortBreakMinutes: number;
   longBreakMinutes: number;
+  onAddToGarden: () => void;
   onFinish: () => void;
   onStartBreak: (kind: BreakKind) => void;
 }
 
 export function FocusSessionSummary({
   session,
+  receipt,
   categoryLabel,
   plantName,
   plantSlug,
   shortBreakMinutes,
   longBreakMinutes,
+  onAddToGarden,
   onFinish,
   onStartBreak,
 }: FocusSessionSummaryProps) {
@@ -39,17 +46,15 @@ export function FocusSessionSummary({
   }
 
   const completedMinutes = secondsToWholeMinutes(session.actualDurationSeconds);
+  const spec = getPlantSpec(plantSlug);
+  const didLevelUp = receipt !== null && receipt.levelAfter > receipt.levelBefore;
 
   return (
-    <ModalSheet
-      visible
-      title={t('focus.summaryTitle')}
-      onClose={onFinish}
-    >
+    <ModalSheet visible title={t('focus.summaryTitle')} onClose={onFinish}>
       <View style={[styles.visualRow, { gap: theme.spacing.md }]}>
         <MoriAnimator
           mode="completed"
-          size={88}
+          size={84}
           accessibilityLabel={t('focus.summaryTitle')}
         />
         <Image
@@ -59,6 +64,18 @@ export function FocusSessionSummary({
           style={styles.plantImage}
         />
       </View>
+
+      {didLevelUp ? (
+        <View style={styles.levelUpRow}>
+          <Chip
+            label={t('focus.summaryLevelUp', {
+              before: receipt.levelBefore,
+              after: receipt.levelAfter,
+            })}
+            tone="success"
+          />
+        </View>
+      ) : null}
 
       <Text variant="body" color="textSecondary" align="center">
         {t('focus.summarySubtitle')}
@@ -79,17 +96,41 @@ export function FocusSessionSummary({
           </Text>
           <Text variant="bodyStrong">{categoryLabel}</Text>
         </View>
+        {session.title ? (
+          <View style={styles.detailRow}>
+            <Text variant="caption" color="textSecondary">
+              Task
+            </Text>
+            <Text variant="bodyStrong" numberOfLines={1}>
+              {session.title}
+            </Text>
+          </View>
+        ) : null}
         <View style={styles.detailRow}>
           <Text variant="caption" color="textSecondary">
             {t('focus.plantLabel')}
           </Text>
-          <Text variant="bodyStrong">{plantName}</Text>
+          <View style={styles.plantInfoRow}>
+            <Text variant="bodyStrong">{plantName}</Text>
+            {spec ? <RarityBadge rarity={spec.rarity} /> : null}
+          </View>
         </View>
-      </Card>
 
-      <Text variant="caption" color="textMuted" align="center">
-        {t('focus.summaryRewardsNote')}
-      </Text>
+        {receipt ? (
+          <View style={styles.detailRow}>
+            <Text variant="caption" color="textSecondary">
+              {t('focus.summaryRewardsEarned')}
+            </Text>
+            <Text variant="bodyStrong" color="success">
+              +{receipt.leafEarned} {t('currency.leaf')} · +{receipt.expEarned} XP
+            </Text>
+          </View>
+        ) : (
+          <Text variant="caption" color="textMuted">
+            {t('focus.summaryNoRewardShort')}
+          </Text>
+        )}
+      </Card>
 
       <View style={[styles.breakRow, { gap: theme.spacing.xs }]}>
         <Button
@@ -106,7 +147,22 @@ export function FocusSessionSummary({
         />
       </View>
 
-      <Button label={t('focus.finishSession')} fullWidth onPress={onFinish} />
+      <View style={[styles.breakRow, { gap: theme.spacing.xs }]}>
+        {receipt?.userPlantId ? (
+          <Button
+            label={t('focus.addPlantToGarden')}
+            variant="secondary"
+            onPress={onAddToGarden}
+            style={styles.breakBtn}
+          />
+        ) : null}
+        <Button
+          label={t('focus.finishSession')}
+          variant="primary"
+          onPress={onFinish}
+          style={styles.breakBtn}
+        />
+      </View>
     </ModalSheet>
   );
 }
@@ -118,13 +174,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   plantImage: {
-    width: 84,
-    height: 84,
+    width: 80,
+    height: 80,
+  },
+  levelUpRow: {
+    alignItems: 'center',
   },
   detailRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
+  },
+  plantInfoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   breakRow: {
     flexDirection: 'row',

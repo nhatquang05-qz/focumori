@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { router } from 'expo-router';
+import { Image, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { focumoriAssets } from '@/assets/focumori';
 import {
@@ -15,10 +17,27 @@ import {
   Toast,
 } from '@/components/ui';
 import {
+  getLocalizedPlantDescription,
+  getLocalizedPlantName,
   getPlantPreviewImage,
   getPlantStagesForSlug,
 } from '@/features/collection/plant-assets';
 import { useTranslation, type TranslationKey } from '@/locales';
+import {
+  AMBIENT_SOUND_TRACKS,
+  pauseAllAmbientSounds,
+  playSoundCue,
+  setAmbientTracksPlaying,
+  setFocusKeepAwake,
+  triggerHaptic,
+  type AmbientSoundId,
+} from '@/services/audio-service';
+import {
+  cancelBreakNotification,
+  cancelScheduledNotification,
+  scheduleBreakCompletionNotification,
+  scheduleFocusCompletionNotification,
+} from '@/services/notifications-service';
 import {
   selectActiveBreak,
   selectActiveFocusSession,
@@ -28,8 +47,10 @@ import {
   selectFocusOperationError,
   selectLastCancelledSession,
   selectLastCompletedSession,
+  selectLastRewardReceipt,
   selectPlantCatalog,
   selectSettings,
+  selectUnlockedSpecies,
   selectUserProfile,
   useFocusStore,
   useGardenStore,
@@ -37,6 +58,7 @@ import {
   useUserStore,
 } from '@/stores';
 import { useAppTheme } from '@/theme';
+import type { FocusMode } from '@/types';
 
 import { DurationSelector } from './duration-selector';
 import { secondsToWholeMinutes } from './duration-utils';
@@ -54,9 +76,21 @@ const STAGE_LABEL_KEYS: Record<1 | 2 | 3 | 4, TranslationKey> = {
   4: 'plants.stages.mature',
 };
 
+const MODE_OPTIONS: readonly {
+  mode: FocusMode;
+  labelKey: TranslationKey;
+  defaultMinutes: number | null;
+}[] = [
+  { mode: 'quick', labelKey: 'focus.modeQuick', defaultMinutes: 15 },
+  { mode: 'pomodoro', labelKey: 'focus.modePomodoro', defaultMinutes: 25 },
+  { mode: 'deep', labelKey: 'focus.modeDeep', defaultMinutes: 50 },
+  { mode: 'long', labelKey: 'focus.modeLong', defaultMinutes: 90 },
+  { mode: 'stopwatch', labelKey: 'focus.modeStopwatch', defaultMinutes: null },
+];
+
 export function FocusScreenView() {
   const theme = useAppTheme();
-  const { t } = useTranslation();
+  const { locale, t } = useTranslation();
 
   const profile = useUserStore(selectUserProfile);
   const settings = useSettingsStore(selectSettings);
@@ -64,6 +98,7 @@ export function FocusScreenView() {
   const activeSession = useFocusStore(selectActiveFocusSession);
   const completedSummary = useFocusStore(selectCompletedSummary);
   const lastCompletedSession = useFocusStore(selectLastCompletedSession);
+  const lastRewardReceipt = useFocusStore(selectLastRewardReceipt);
   const lastCancelledSession = useFocusStore(selectLastCancelledSession);
   const activeBreak = useFocusStore(selectActiveBreak);
   const isOperating = useFocusStore(selectFocusIsOperating);
@@ -71,6 +106,7 @@ export function FocusScreenView() {
   const startSession = useFocusStore((state) => state.startSession);
   const pauseSession = useFocusStore((state) => state.pauseSession);
   const resumeSession = useFocusStore((state) => state.resumeSession);
+  const finishStopwatch = useFocusStore((state) => state.finishStopwatch);
   const cancelSession = useFocusStore((state) => state.cancelSession);
   const startBreak = useFocusStore((state) => state.startBreak);
   const skipOrCancelBreak = useFocusStore((state) => state.skipOrCancelBreak);
@@ -82,21 +118,43 @@ export function FocusScreenView() {
   );
   const clearError = useFocusStore((state) => state.clearError);
   const plantCatalog = useGardenStore(selectPlantCatalog);
+  const unlockedSpecies = useGardenStore(selectUnlockedSpecies);
+
+  const unlockedSet = useMemo(
+    () => new Set(unlockedSpecies.map((u) => u.plantCatalogId)),
+    [unlockedSpecies],
+  );
+  const selectablePlants = useMemo(
+    () => plantCatalog.filter((p) => p.isStarter || unlockedSet.has(p.id)),
+    [plantCatalog, unlockedSet],
+  );
 
   const defaultMinutes = secondsToWholeMinutes(
     settings?.focusDurationSeconds ?? 1500,
   );
+  const [selectedMode, setSelectedMode] = useState<FocusMode>('pomodoro');
   const [overrideMinutes, setOverrideMinutes] = useState<number | null>(null);
   const selectedMinutes = overrideMinutes ?? defaultMinutes;
 
+  const [taskTitle, setTaskTitle] = useState('');
+  const [sessionNote, setSessionNote] = useState('');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
     categories[0]?.id ?? null,
   );
   const [selectedPlantId, setSelectedPlantId] = useState<string | null>(
-    plantCatalog[0]?.id ?? null,
+    selectablePlants[0]?.id ?? null,
+  );
+  const [selectedAmbientIds, setSelectedAmbientIds] = useState<AmbientSoundId[]>(
+    () =>
+      settings?.ambientSoundId
+        ? [settings.ambientSoundId as AmbientSoundId]
+        : [],
   );
   const [plantSheetOpen, setPlantSheetOpen] = useState(false);
+  const [ambientSheetOpen, setAmbientSheetOpen] = useState(false);
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
+  const [fullscreenMode, setFullscreenMode] = useState(false);
+  const [scheduledNotifId, setScheduledNotifId] = useState<string | null>(null);
 
   const { focusSnapshot, breakSnapshot } = useFocusTimer(selectedMinutes * 60);
 
@@ -105,7 +163,41 @@ export function FocusScreenView() {
     (activeSession.status === 'running' || activeSession.status === 'paused');
   const isRunning = activeSession?.status === 'running';
   const isPaused = activeSession?.status === 'paused';
+  const isStopwatchActive =
+    isSessionActive && activeSession.focusMode === 'stopwatch';
   const isBreakActive = activeBreak !== null && !isSessionActive;
+
+  const soundEnabled = settings?.soundEnabled ?? true;
+  const hapticsEnabled = settings?.hapticsEnabled ?? true;
+  const keepAwakeEnabled = settings?.keepAwakeEnabled ?? false;
+  const notificationsEnabled = settings?.notificationsEnabled ?? true;
+  const ambientVolume = settings?.ambientVolume ?? 0.5;
+  const reduceMotionPref = settings?.reduceMotionEnabled ?? false;
+
+  // Keep screen awake during running focus sessions if enabled in settings.
+  useEffect(() => {
+    void setFocusKeepAwake(isRunning && keepAwakeEnabled);
+    return () => {
+      void setFocusKeepAwake(false);
+    };
+  }, [isRunning, keepAwakeEnabled]);
+
+  // Sync ambient playback with running focus state.
+  useEffect(() => {
+    if (isRunning && selectedAmbientIds.length > 0) {
+      void setAmbientTracksPlaying(selectedAmbientIds, ambientVolume, true);
+    } else {
+      pauseAllAmbientSounds();
+    }
+  }, [isRunning, selectedAmbientIds, ambientVolume]);
+
+  // Play completion chime when a new completed session arrives.
+  useEffect(() => {
+    if (lastCompletedSession) {
+      void playSoundCue('complete', soundEnabled);
+      void triggerHaptic('success', hapticsEnabled);
+    }
+  }, [lastCompletedSession, soundEnabled, hapticsEnabled]);
 
   const effectiveCategoryId = isSessionActive
     ? activeSession.categoryId
@@ -120,16 +212,20 @@ export function FocusScreenView() {
     null;
   const activePlant =
     plantCatalog.find((p) => p.id === effectivePlantId) ??
+    selectablePlants[0] ??
     plantCatalog[0] ??
     null;
 
-  const activeCategoryLabel = activeCategory
-    ? t(activeCategory.labelKey as TranslationKey)
-    : t('categories.study');
-  const activePlantName = activePlant
-    ? t(activePlant.nameKey as TranslationKey)
-    : t('plants.clover.name');
+  const resolveCategoryLabel = (cat: typeof activeCategory): string => {
+    if (!cat) return t('categories.study');
+    return cat.isDefault
+      ? t(cat.labelKey as TranslationKey)
+      : cat.labelKey;
+  };
+
+  const activeCategoryLabel = resolveCategoryLabel(activeCategory);
   const activePlantSlug = activePlant?.slug ?? 'clover';
+  const activePlantName = getLocalizedPlantName(activePlantSlug, locale);
   const activePlantStages = getPlantStagesForSlug(activePlantSlug);
 
   const dailyGoalSeconds = settings?.dailyFocusGoalSeconds ?? 3600;
@@ -159,14 +255,49 @@ export function FocusScreenView() {
           ? t('focus.encouragingCancelled')
           : t('focus.mascotHint');
 
+  const handleSelectMode = (mode: FocusMode, mins: number | null) => {
+    setSelectedMode(mode);
+    if (mins !== null) {
+      setOverrideMinutes(mins);
+    }
+  };
+
+  const handleToggleAmbient = (id: AmbientSoundId) => {
+    setSelectedAmbientIds((prev) => {
+      if (prev.includes(id)) {
+        return prev.filter((item) => item !== id);
+      }
+      if (prev.length >= 3) {
+        return [...prev.slice(1), id];
+      }
+      return [...prev, id];
+    });
+  };
+
   const handleStartFocus = async () => {
     try {
-      await startSession({
+      const result = await startSession({
         durationMinutes: selectedMinutes,
+        focusMode: selectedMode,
         categoryId: activeCategory?.id ?? null,
         plantCatalogId: activePlant?.id ?? null,
-        title: activeCategoryLabel,
+        title: taskTitle.trim() || activeCategoryLabel,
+        sessionNote: sessionNote.trim() || null,
       });
+
+      void playSoundCue('start', soundEnabled);
+      void triggerHaptic('medium', hapticsEnabled);
+
+      if (selectedMode !== 'stopwatch') {
+        const notifId = await scheduleFocusCompletionNotification({
+          previousNotificationId: scheduledNotifId,
+          remainingSeconds: result.session.plannedDurationSeconds,
+          title: t('focus.notifCompleteTitle'),
+          body: t('focus.notifCompleteBody'),
+          enabled: notificationsEnabled,
+        });
+        setScheduledNotifId(notifId);
+      }
     } catch {
       // Error surfaced via useFocusStore.operationError toast.
     }
@@ -174,7 +305,11 @@ export function FocusScreenView() {
 
   const handlePause = async () => {
     try {
+      await cancelScheduledNotification(scheduledNotifId);
+      setScheduledNotifId(null);
       await pauseSession();
+      void playSoundCue('pause', soundEnabled);
+      void triggerHaptic('light', hapticsEnabled);
     } catch {
       // Error surfaced via toast.
     }
@@ -182,7 +317,35 @@ export function FocusScreenView() {
 
   const handleResume = async () => {
     try {
-      await resumeSession();
+      const result = await resumeSession();
+      void playSoundCue('start', soundEnabled);
+      void triggerHaptic('light', hapticsEnabled);
+
+      if (
+        result?.activeSession &&
+        result.activeSession.focusMode !== 'stopwatch'
+      ) {
+        const remaining =
+          result.activeSession.plannedDurationSeconds -
+          result.activeSession.actualDurationSeconds;
+        const notifId = await scheduleFocusCompletionNotification({
+          previousNotificationId: scheduledNotifId,
+          remainingSeconds: remaining,
+          title: t('focus.notifCompleteTitle'),
+          body: t('focus.notifCompleteBody'),
+          enabled: notificationsEnabled,
+        });
+        setScheduledNotifId(notifId);
+      }
+    } catch {
+      // Error surfaced via toast.
+    }
+  };
+
+  const handleFinishStopwatch = async () => {
+    try {
+      setFullscreenMode(false);
+      await finishStopwatch();
     } catch {
       // Error surfaced via toast.
     }
@@ -190,8 +353,12 @@ export function FocusScreenView() {
 
   const handleConfirmCancel = async () => {
     setCancelConfirmOpen(false);
+    setFullscreenMode(false);
     try {
+      await cancelScheduledNotification(scheduledNotifId);
+      setScheduledNotifId(null);
       await cancelSession();
+      void triggerHaptic('warning', hapticsEnabled);
     } catch {
       // Error surfaced via toast.
     }
@@ -200,6 +367,18 @@ export function FocusScreenView() {
   const handleStartBreak = (kind: BreakKind) => {
     const duration = kind === 'short' ? shortBreakSeconds : longBreakSeconds;
     startBreak(kind, duration);
+    void playSoundCue('break', soundEnabled);
+    void scheduleBreakCompletionNotification({
+      remainingSeconds: duration,
+      title: t('focus.notifBreakTitle'),
+      body: t('focus.notifBreakBody'),
+      enabled: notificationsEnabled,
+    });
+  };
+
+  const handleSkipBreak = () => {
+    void cancelBreakNotification();
+    skipOrCancelBreak();
   };
 
   const summaryCategory = lastCompletedSession
@@ -209,16 +388,29 @@ export function FocusScreenView() {
     ? plantCatalog.find((p) => p.id === lastCompletedSession.plantCatalogId)
     : null;
 
+  const displayedTimerSeconds = isStopwatchActive
+    ? focusSnapshot.elapsedSeconds
+    : focusSnapshot.remainingSeconds;
+
+  const inputStyle = [
+    styles.input,
+    theme.typography.caption,
+    {
+      minHeight: 48,
+      borderRadius: theme.radii.md,
+      borderColor: theme.colors.border,
+      backgroundColor: theme.colors.surface,
+      color: theme.colors.textPrimary,
+      paddingHorizontal: theme.spacing.sm,
+    },
+  ];
+
   return (
     <Screen contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}>
       <AppHeader showLogo rightSlot={<CurrencyDisplay />} />
 
       {operationError ? (
-        <Toast
-          message={operationError}
-          tone="error"
-          onDismiss={clearError}
-        />
+        <Toast message={operationError} tone="error" onDismiss={clearError} />
       ) : null}
 
       {lastCancelledSession && !isSessionActive && !isBreakActive ? (
@@ -235,22 +427,32 @@ export function FocusScreenView() {
         })}
         hint={mascotHint}
         mode={moriMode}
+        active={!reduceMotionPref}
       />
 
       {isSessionActive || isBreakActive ? (
-        <View style={styles.statusPillRow}>
+        <View style={[styles.statusPillRow, { gap: theme.spacing.xs }]}>
           <Chip
             label={
-              isRunning
-                ? t('focus.statusRunning')
-                : isPaused
-                  ? t('focus.statusPaused')
-                  : activeBreak?.kind === 'long'
-                    ? t('focus.statusBreakLong')
-                    : t('focus.statusBreakShort')
+              isStopwatchActive
+                ? t('focus.statusStopwatch')
+                : isRunning
+                  ? t('focus.statusRunning')
+                  : isPaused
+                    ? t('focus.statusPaused')
+                    : activeBreak?.kind === 'long'
+                      ? t('focus.statusBreakLong')
+                      : t('focus.statusBreakShort')
             }
             tone={isRunning ? 'success' : isPaused ? 'warning' : 'primary'}
           />
+          {isSessionActive ? (
+            <Chip
+              label={t('focus.fullscreenEnter')}
+              tone="neutral"
+              onPress={() => setFullscreenMode(true)}
+            />
+          ) : null}
         </View>
       ) : null}
 
@@ -269,7 +471,7 @@ export function FocusScreenView() {
           />
         ) : (
           <TimerRing
-            remainingSeconds={focusSnapshot.remainingSeconds}
+            remainingSeconds={displayedTimerSeconds}
             progress={focusSnapshot.progress}
             plantStages={activePlantStages}
             growthStage={isSessionActive ? focusSnapshot.growthStage : 4}
@@ -288,34 +490,69 @@ export function FocusScreenView() {
       </View>
 
       {isSessionActive ? (
-        <View style={[styles.controlRow, { gap: theme.spacing.sm }]}>
-          {isRunning ? (
+        <View style={[styles.activeActionsBlock, { gap: theme.spacing.xs }]}>
+          <View style={[styles.controlRow, { gap: theme.spacing.sm }]}>
+            {isRunning ? (
+              <Button
+                label={t('focus.pause')}
+                variant="secondary"
+                loading={isOperating}
+                onPress={() => {
+                  void handlePause();
+                }}
+                style={styles.controlButton}
+              />
+            ) : (
+              <Button
+                label={t('focus.resume')}
+                variant="primary"
+                loading={isOperating}
+                onPress={() => {
+                  void handleResume();
+                }}
+                style={styles.controlButton}
+              />
+            )}
+
+            {isStopwatchActive ? (
+              <Button
+                label={t('focus.finishStopwatch')}
+                variant="primary"
+                loading={isOperating}
+                onPress={() => {
+                  void handleFinishStopwatch();
+                }}
+                style={styles.controlButton}
+              />
+            ) : (
+              <Button
+                label={t('focus.cancelSession')}
+                variant="outline"
+                disabled={isOperating}
+                onPress={() => setCancelConfirmOpen(true)}
+                style={styles.controlButton}
+              />
+            )}
+          </View>
+
+          {isStopwatchActive ? (
             <Button
-              label={t('focus.pause')}
-              variant="secondary"
-              loading={isOperating}
-              onPress={() => {
-                void handlePause();
-              }}
-              style={styles.controlButton}
+              label={t('focus.cancelSession')}
+              variant="ghost"
+              disabled={isOperating}
+              onPress={() => setCancelConfirmOpen(true)}
             />
-          ) : (
-            <Button
-              label={t('focus.resume')}
-              variant="primary"
-              loading={isOperating}
-              onPress={() => {
-                void handleResume();
-              }}
-              style={styles.controlButton}
-            />
-          )}
+          ) : null}
+
           <Button
-            label={t('focus.cancelSession')}
+            label={
+              selectedAmbientIds.length > 0
+                ? `${t('focus.ambientLabel')}: ${t('focus.ambientActive', { count: selectedAmbientIds.length })}`
+                : `${t('focus.ambientLabel')}: ${t('focus.ambientOff')}`
+            }
             variant="outline"
-            disabled={isOperating}
-            onPress={() => setCancelConfirmOpen(true)}
-            style={styles.controlButton}
+            fullWidth
+            onPress={() => setAmbientSheetOpen(true)}
           />
         </View>
       ) : isBreakActive ? (
@@ -323,14 +560,62 @@ export function FocusScreenView() {
           label={t('focus.skipBreak')}
           variant="outline"
           fullWidth
-          onPress={skipOrCancelBreak}
+          onPress={handleSkipBreak}
         />
       ) : (
         <>
-          <DurationSelector
-            selectedMinutes={selectedMinutes}
-            onSelectMinutes={setOverrideMinutes}
-          />
+          <View style={[styles.section, { gap: theme.spacing.xs }]}>
+            <Text variant="label" color="textSecondary">
+              {t('focus.modeLabel')}
+            </Text>
+            <View style={[styles.chipRow, { gap: theme.spacing.xs }]}>
+              {MODE_OPTIONS.map((opt) => (
+                <Chip
+                  key={opt.mode}
+                  label={t(opt.labelKey)}
+                  selected={selectedMode === opt.mode}
+                  onPress={() =>
+                    handleSelectMode(opt.mode, opt.defaultMinutes)
+                  }
+                />
+              ))}
+            </View>
+          </View>
+
+          {selectedMode === 'stopwatch' ? (
+            <Text variant="caption" color="textSecondary">
+              {t('focus.stopwatchHint')}
+            </Text>
+          ) : (
+            <DurationSelector
+              selectedMinutes={selectedMinutes}
+              onSelectMinutes={(mins) => {
+                setOverrideMinutes(mins);
+                if (![15, 25, 50, 90].includes(mins)) {
+                  setSelectedMode('custom');
+                }
+              }}
+            />
+          )}
+
+          <View style={[styles.section, { gap: theme.spacing.xs }]}>
+            <TextInput
+              value={taskTitle}
+              onChangeText={setTaskTitle}
+              placeholder={t('focus.taskPlaceholder')}
+              placeholderTextColor={theme.colors.textMuted}
+              maxLength={60}
+              style={inputStyle}
+            />
+            <TextInput
+              value={sessionNote}
+              onChangeText={setSessionNote}
+              placeholder={t('focus.notePlaceholder')}
+              placeholderTextColor={theme.colors.textMuted}
+              maxLength={140}
+              style={inputStyle}
+            />
+          </View>
 
           <View style={[styles.section, { gap: theme.spacing.xs }]}>
             <Text variant="label" color="textSecondary">
@@ -340,7 +625,7 @@ export function FocusScreenView() {
               {categories.map((category) => (
                 <Chip
                   key={category.id}
-                  label={t(category.labelKey as TranslationKey)}
+                  label={resolveCategoryLabel(category)}
                   selected={category.id === activeCategory?.id}
                   onPress={() => setSelectedCategoryId(category.id)}
                 />
@@ -387,6 +672,17 @@ export function FocusScreenView() {
             </Pressable>
           </View>
 
+          <Button
+            label={
+              selectedAmbientIds.length > 0
+                ? `${t('focus.ambientLabel')}: ${t('focus.ambientActive', { count: selectedAmbientIds.length })}`
+                : `${t('focus.ambientLabel')}: ${t('focus.ambientOff')}`
+            }
+            variant="outline"
+            fullWidth
+            onPress={() => setAmbientSheetOpen(true)}
+          />
+
           <View style={[styles.goalSection, { gap: theme.spacing.xs }]}>
             <View style={styles.goalHeader}>
               <Text variant="label" color="textSecondary">
@@ -420,61 +716,165 @@ export function FocusScreenView() {
         </>
       )}
 
+      {/* Distraction-free Full Screen Focus Modal */}
+      <Modal
+        visible={fullscreenMode && isSessionActive}
+        animationType="fade"
+        onRequestClose={() => setFullscreenMode(false)}
+      >
+        <SafeAreaView
+          style={[
+            styles.fullscreenContainer,
+            { backgroundColor: theme.colors.background, padding: theme.spacing.xl },
+          ]}
+        >
+          <View style={styles.fullscreenTop}>
+            <Button
+              label={t('focus.fullscreenExit')}
+              variant="ghost"
+              onPress={() => setFullscreenMode(false)}
+            />
+          </View>
+          <View style={[styles.fullscreenCenter, { gap: theme.spacing.lg }]}>
+            <TimerRing
+              remainingSeconds={displayedTimerSeconds}
+              progress={focusSnapshot.progress}
+              plantStages={activePlantStages}
+              growthStage={focusSnapshot.growthStage}
+              subtitle={`${activePlantName} · ${activeCategoryLabel}`}
+              stageLabel={t('focus.stageBadge', {
+                stage: focusSnapshot.growthStage,
+                label: t(STAGE_LABEL_KEYS[focusSnapshot.growthStage]),
+              })}
+              tone={isPaused ? 'paused' : 'focus'}
+            />
+            <Text variant="body" color="textSecondary" align="center">
+              {mascotHint}
+            </Text>
+          </View>
+          <View style={[styles.controlRow, { gap: theme.spacing.sm }]}>
+            {isRunning ? (
+              <Button
+                label={t('focus.pause')}
+                variant="secondary"
+                onPress={() => {
+                  void handlePause();
+                }}
+                style={styles.controlButton}
+              />
+            ) : (
+              <Button
+                label={t('focus.resume')}
+                variant="primary"
+                onPress={() => {
+                  void handleResume();
+                }}
+                style={styles.controlButton}
+              />
+            )}
+            <Button
+              label={
+                isStopwatchActive
+                  ? t('focus.finishStopwatch')
+                  : t('focus.cancelSession')
+              }
+              variant={isStopwatchActive ? 'primary' : 'outline'}
+              onPress={() => {
+                if (isStopwatchActive) {
+                  void handleFinishStopwatch();
+                } else {
+                  setFullscreenMode(false);
+                  setCancelConfirmOpen(true);
+                }
+              }}
+              style={styles.controlButton}
+            />
+          </View>
+        </SafeAreaView>
+      </Modal>
+
+      {/* Unlocked Plant Selection Sheet */}
       <ModalSheet
         visible={plantSheetOpen}
         title={t('focus.choosePlant')}
         onClose={() => setPlantSheetOpen(false)}
       >
-        <View style={{ gap: theme.spacing.xs }}>
-          {plantCatalog.map((plant) => {
-            const isSelected = plant.id === activePlant?.id;
-            return (
-              <Pressable
-                key={plant.id}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isSelected }}
-                onPress={() => {
-                  setSelectedPlantId(plant.id);
-                  setPlantSheetOpen(false);
-                }}
-                style={({ pressed }) => [
-                  styles.plantOption,
-                  {
-                    minHeight: theme.touchTarget.minHeight + 12,
-                    borderRadius: theme.radii.md,
-                    borderColor: isSelected
-                      ? theme.colors.primary
-                      : theme.colors.border,
-                    backgroundColor: isSelected
-                      ? theme.colors.leafSurface
-                      : pressed
-                        ? theme.colors.surfaceMuted
-                        : theme.colors.surface,
-                    padding: theme.spacing.sm,
-                    gap: theme.spacing.sm,
-                  },
-                ]}
-              >
-                <Image
-                  source={getPlantPreviewImage(plant.slug)}
-                  resizeMode="contain"
-                  style={styles.selectorPlantImage}
-                />
-                <View style={styles.selectorText}>
-                  <Text variant="bodyStrong">
-                    {t(plant.nameKey as TranslationKey)}
-                  </Text>
-                  <Text variant="caption" color="textSecondary" numberOfLines={2}>
-                    {t(plant.descriptionKey as TranslationKey)}
-                  </Text>
-                </View>
-                <RarityBadge rarity={plant.rarity} />
-              </Pressable>
-            );
-          })}
-        </View>
+        <ScrollView style={styles.sheetScroll} showsVerticalScrollIndicator={false}>
+          <View style={{ gap: theme.spacing.xs }}>
+            {selectablePlants.map((plant) => {
+              const isSelected = plant.id === activePlant?.id;
+              return (
+                <Pressable
+                  key={plant.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  onPress={() => {
+                    setSelectedPlantId(plant.id);
+                    setPlantSheetOpen(false);
+                  }}
+                  style={({ pressed }) => [
+                    styles.plantOption,
+                    {
+                      minHeight: theme.touchTarget.minHeight + 12,
+                      borderRadius: theme.radii.md,
+                      borderColor: isSelected
+                        ? theme.colors.primary
+                        : theme.colors.border,
+                      backgroundColor: isSelected
+                        ? theme.colors.leafSurface
+                        : pressed
+                          ? theme.colors.surfaceMuted
+                          : theme.colors.surface,
+                      padding: theme.spacing.sm,
+                      gap: theme.spacing.sm,
+                    },
+                  ]}
+                >
+                  <Image
+                    source={getPlantPreviewImage(plant.slug)}
+                    resizeMode="contain"
+                    style={styles.selectorPlantImage}
+                  />
+                  <View style={styles.selectorText}>
+                    <Text variant="bodyStrong">
+                      {getLocalizedPlantName(plant.slug, locale)}
+                    </Text>
+                    <Text variant="caption" color="textSecondary" numberOfLines={2}>
+                      {getLocalizedPlantDescription(plant.slug, locale)}
+                    </Text>
+                  </View>
+                  <RarityBadge rarity={plant.rarity} />
+                </Pressable>
+              );
+            })}
+          </View>
+        </ScrollView>
       </ModalSheet>
 
+      {/* Ambient Sound Mixer Sheet */}
+      <ModalSheet
+        visible={ambientSheetOpen}
+        title={t('focus.ambientLabel')}
+        onClose={() => setAmbientSheetOpen(false)}
+      >
+        <View style={[styles.chipRow, { gap: theme.spacing.xs }]}>
+          {AMBIENT_SOUND_TRACKS.map((track) => (
+            <Chip
+              key={track.id}
+              label={locale === 'vi' ? track.nameVi : track.nameEn}
+              selected={selectedAmbientIds.includes(track.id)}
+              onPress={() => handleToggleAmbient(track.id)}
+            />
+          ))}
+        </View>
+        <Button
+          label={t('common.close')}
+          fullWidth
+          onPress={() => setAmbientSheetOpen(false)}
+        />
+      </ModalSheet>
+
+      {/* Cancellation Confirmation Sheet */}
       <ModalSheet
         visible={cancelConfirmOpen}
         title={t('focus.cancelConfirmTitle')}
@@ -501,21 +901,22 @@ export function FocusScreenView() {
         </View>
       </ModalSheet>
 
+      {/* Completion Summary with Real Rewards */}
       <FocusSessionSummary
         session={lastCompletedSession}
-        categoryLabel={
-          summaryCategory
-            ? t(summaryCategory.labelKey as TranslationKey)
-            : activeCategoryLabel
-        }
-        plantName={
-          summaryPlant
-            ? t(summaryPlant.nameKey as TranslationKey)
-            : activePlantName
-        }
+        receipt={lastRewardReceipt}
+        categoryLabel={resolveCategoryLabel(summaryCategory ?? activeCategory)}
+        plantName={getLocalizedPlantName(
+          summaryPlant?.slug ?? activePlantSlug,
+          locale,
+        )}
         plantSlug={summaryPlant?.slug ?? activePlantSlug}
         shortBreakMinutes={secondsToWholeMinutes(shortBreakSeconds)}
         longBreakMinutes={secondsToWholeMinutes(longBreakSeconds)}
+        onAddToGarden={() => {
+          dismissCompletedSummary();
+          router.navigate('/(tabs)/garden');
+        }}
         onFinish={dismissCompletedSummary}
         onStartBreak={handleStartBreak}
       />
@@ -532,12 +933,18 @@ const styles = StyleSheet.create({
   },
   statusPillRow: {
     width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'center',
     alignItems: 'center',
+    flexWrap: 'wrap',
   },
   ringSection: {
     width: '100%',
     alignItems: 'center',
     paddingVertical: 4,
+  },
+  activeActionsBlock: {
+    width: '100%',
   },
   controlRow: {
     width: '100%',
@@ -552,6 +959,10 @@ const styles = StyleSheet.create({
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+  },
+  input: {
+    width: '100%',
+    borderWidth: 1,
   },
   plantSelector: {
     width: '100%',
@@ -579,5 +990,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
+  },
+  sheetScroll: {
+    maxHeight: 340,
+  },
+  fullscreenContainer: {
+    flex: 1,
+    justifyContent: 'space-between',
+  },
+  fullscreenTop: {
+    alignItems: 'flex-end',
+  },
+  fullscreenCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

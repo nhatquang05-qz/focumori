@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import {
+  getAllCompletedFocusSessions,
   getCompletedFocusSummary,
   getDatabase,
   getFocusCategories,
@@ -10,6 +11,7 @@ import {
 } from '../database';
 import {
   cancelFocusSession,
+  finishStopwatchSession,
   pauseFocusSession,
   reconcileActiveFocusSession,
   resumeFocusSession,
@@ -28,7 +30,11 @@ import type {
   ActiveFocusSession,
   FocusCategory,
   FocusSession,
+  RewardReceipt,
 } from '../types';
+import { useGardenStore } from './use-garden-store';
+import { useUserStore } from './use-user-store';
+import { useWalletStore } from './use-wallet-store';
 
 function getHistoryWindowStartIso(now: Date = new Date()): string {
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -40,13 +46,23 @@ function getTodayStartIso(now: Date = new Date()): string {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
 }
 
+async function syncRewardedDomainStores(): Promise<void> {
+  await Promise.all([
+    useWalletStore.getState().reloadWallet(),
+    useUserStore.getState().reloadProfile(),
+    useGardenStore.getState().reloadGarden(),
+  ]);
+}
+
 export interface FocusStoreState {
   categories: FocusCategory[];
   sessions: FocusSession[];
+  allCompletedSessions: FocusSession[];
   activeSession: ActiveFocusSession | null;
   sessionCount: number;
   completedSummary: CompletedFocusSummary;
   lastCompletedSession: FocusSession | null;
+  lastRewardReceipt: RewardReceipt | null;
   lastCancelledSession: FocusSession | null;
   activeBreak: BreakTimerState | null;
   isOperating: boolean;
@@ -54,10 +70,12 @@ export interface FocusStoreState {
   hydrateFocus: (payload: {
     categories: FocusCategory[];
     sessions: FocusSession[];
+    allCompletedSessions?: FocusSession[];
     activeSession: ActiveFocusSession | null;
     sessionCount: number;
     completedSummary?: CompletedFocusSummary;
     lastCompletedSession?: FocusSession | null;
+    lastRewardReceipt?: RewardReceipt | null;
   }) => void;
   reloadFocus: (clock?: Clock) => Promise<void>;
   startSession: (
@@ -66,6 +84,7 @@ export interface FocusStoreState {
   ) => Promise<SessionActionResult>;
   pauseSession: (clock?: Clock) => Promise<SessionActionResult | null>;
   resumeSession: (clock?: Clock) => Promise<SessionActionResult | null>;
+  finishStopwatch: (clock?: Clock) => Promise<SessionActionResult | null>;
   cancelSession: (clock?: Clock) => Promise<SessionActionResult | null>;
   reconcileActiveSession: (clock?: Clock) => Promise<ReconcileResult>;
   startBreak: (kind: BreakKind, durationSeconds: number, clock?: Clock) => void;
@@ -86,10 +105,12 @@ const emptySummary: CompletedFocusSummary = {
 export const useFocusStore = create<FocusStoreState>((set, get) => ({
   categories: [],
   sessions: [],
+  allCompletedSessions: [],
   activeSession: null,
   sessionCount: 0,
   completedSummary: emptySummary,
   lastCompletedSession: null,
+  lastRewardReceipt: null,
   lastCancelledSession: null,
   activeBreak: null,
   isOperating: false,
@@ -98,41 +119,59 @@ export const useFocusStore = create<FocusStoreState>((set, get) => ({
   hydrateFocus: ({
     categories,
     sessions,
+    allCompletedSessions = [],
     activeSession,
     sessionCount,
     completedSummary = emptySummary,
     lastCompletedSession = null,
+    lastRewardReceipt = null,
   }) =>
     set({
       categories,
       sessions,
+      allCompletedSessions,
       activeSession,
       sessionCount,
       completedSummary,
       lastCompletedSession,
+      lastRewardReceipt,
       operationError: null,
     }),
 
   reloadFocus: async (clock = systemClock) => {
     const db = getDatabase();
     const now = clock();
-    const [categories, sessions, sessionCount, completedSummary, reconciled] =
-      await Promise.all([
-        getFocusCategories(db),
-        getFocusSessionsSince(db, getHistoryWindowStartIso(now)),
-        getFocusSessionCount(db),
-        getCompletedFocusSummary(db, getTodayStartIso(now)),
-        reconcileActiveFocusSession(clock, db),
-      ]);
+    const [
+      categories,
+      sessions,
+      allCompletedSessions,
+      sessionCount,
+      completedSummary,
+      reconciled,
+    ] = await Promise.all([
+      getFocusCategories(db),
+      getFocusSessionsSince(db, getHistoryWindowStartIso(now)),
+      getAllCompletedFocusSessions(db),
+      getFocusSessionCount(db),
+      getCompletedFocusSummary(db, getTodayStartIso(now), undefined, now.toISOString()),
+      reconcileActiveFocusSession(clock, db),
+    ]);
+
+    if (reconciled.action === 'completed') {
+      await syncRewardedDomainStores();
+    }
 
     set((state) => ({
       categories,
       sessions,
+      allCompletedSessions,
       activeSession: reconciled.activeSession,
       sessionCount,
       completedSummary,
       lastCompletedSession:
         reconciled.completedSession ?? state.lastCompletedSession,
+      lastRewardReceipt:
+        reconciled.rewardReceipt ?? state.lastRewardReceipt,
     }));
   },
 
@@ -144,6 +183,7 @@ export const useFocusStore = create<FocusStoreState>((set, get) => ({
         activeSession: result.activeSession,
         activeBreak: null,
         lastCompletedSession: null,
+        lastRewardReceipt: null,
         lastCancelledSession: null,
         isOperating: false,
       });
@@ -169,10 +209,12 @@ export const useFocusStore = create<FocusStoreState>((set, get) => ({
         activeSession: result.activeSession,
         lastCompletedSession:
           result.outcome === 'completed' ? result.session : null,
+        lastRewardReceipt:
+          result.outcome === 'completed' ? (result.rewardReceipt ?? null) : null,
         isOperating: false,
       });
       if (result.outcome === 'completed') {
-        await get().reloadFocus(clock);
+        await Promise.all([get().reloadFocus(clock), syncRewardedDomainStores()]);
       }
       return result;
     } catch (error) {
@@ -206,6 +248,32 @@ export const useFocusStore = create<FocusStoreState>((set, get) => ({
     }
   },
 
+  finishStopwatch: async (clock = systemClock) => {
+    const current = get().activeSession;
+    if (!current || current.focusMode !== 'stopwatch') {
+      return null;
+    }
+    set({ isOperating: true, operationError: null });
+    try {
+      const result = await finishStopwatchSession(current.sessionId, clock);
+      set({
+        activeSession: null,
+        lastCompletedSession: result.session,
+        lastRewardReceipt: result.rewardReceipt ?? null,
+        isOperating: false,
+      });
+      await Promise.all([get().reloadFocus(clock), syncRewardedDomainStores()]);
+      return result;
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Unable to finish stopwatch session.';
+      set({ isOperating: false, operationError: message });
+      throw error;
+    }
+  },
+
   cancelSession: async (clock = systemClock) => {
     const current = get().activeSession;
     if (!current) {
@@ -218,11 +286,16 @@ export const useFocusStore = create<FocusStoreState>((set, get) => ({
         activeSession: result.activeSession,
         lastCompletedSession:
           result.outcome === 'completed' ? result.session : null,
+        lastRewardReceipt:
+          result.outcome === 'completed' ? (result.rewardReceipt ?? null) : null,
         lastCancelledSession:
           result.outcome === 'cancelled' ? result.session : null,
         isOperating: false,
       });
       await get().reloadFocus(clock);
+      if (result.outcome === 'completed') {
+        await syncRewardedDomainStores();
+      }
       return result;
     } catch (error) {
       const message =
@@ -241,9 +314,10 @@ export const useFocusStore = create<FocusStoreState>((set, get) => ({
         set({
           activeSession: null,
           lastCompletedSession: result.completedSession,
+          lastRewardReceipt: result.rewardReceipt ?? null,
           operationError: null,
         });
-        await get().reloadFocus(clock);
+        await Promise.all([get().reloadFocus(clock), syncRewardedDomainStores()]);
       } else {
         set({
           activeSession: result.activeSession,
@@ -261,7 +335,6 @@ export const useFocusStore = create<FocusStoreState>((set, get) => ({
   },
 
   startBreak: (kind, durationSeconds, clock = systemClock) => {
-    // Only one timer mode may run at a time.
     if (get().activeSession) {
       return;
     }
@@ -269,6 +342,7 @@ export const useFocusStore = create<FocusStoreState>((set, get) => ({
     const now = clock();
     set({
       lastCompletedSession: null,
+      lastRewardReceipt: null,
       lastCancelledSession: null,
       activeBreak: {
         kind,
@@ -283,7 +357,8 @@ export const useFocusStore = create<FocusStoreState>((set, get) => ({
 
   skipOrCancelBreak: () => set({ activeBreak: null }),
   completeBreak: () => set({ activeBreak: null }),
-  dismissCompletedSummary: () => set({ lastCompletedSession: null }),
+  dismissCompletedSummary: () =>
+    set({ lastCompletedSession: null, lastRewardReceipt: null }),
   dismissCancelledNotice: () => set({ lastCancelledSession: null }),
   clearError: () => set({ operationError: null }),
 
@@ -291,10 +366,12 @@ export const useFocusStore = create<FocusStoreState>((set, get) => ({
     set({
       categories: [],
       sessions: [],
+      allCompletedSessions: [],
       activeSession: null,
       sessionCount: 0,
       completedSummary: emptySummary,
       lastCompletedSession: null,
+      lastRewardReceipt: null,
       lastCancelledSession: null,
       activeBreak: null,
       isOperating: false,
@@ -310,8 +387,12 @@ export const selectFocusSessionCount = (state: FocusStoreState) =>
   state.sessionCount;
 export const selectCompletedSummary = (state: FocusStoreState) =>
   state.completedSummary;
+export const selectAllCompletedSessions = (state: FocusStoreState) =>
+  state.allCompletedSessions;
 export const selectLastCompletedSession = (state: FocusStoreState) =>
   state.lastCompletedSession;
+export const selectLastRewardReceipt = (state: FocusStoreState) =>
+  state.lastRewardReceipt;
 export const selectLastCancelledSession = (state: FocusStoreState) =>
   state.lastCancelledSession;
 export const selectActiveBreak = (state: FocusStoreState) => state.activeBreak;

@@ -7,6 +7,8 @@ import type {
   PlantGrowthStage,
 } from './focus-timer-types';
 
+const STOPWATCH_GROWTH_CYCLE_SECONDS = 25 * 60;
+
 function parseTimestampMs(iso: string | null | undefined): number | null {
   if (!iso) {
     return null;
@@ -15,15 +17,11 @@ function parseTimestampMs(iso: string | null | undefined): number | null {
   return Number.isFinite(ms) ? ms : null;
 }
 
-/**
- * Maps focus progress [0, 1] to visual plant growth stages:
- * - 0–24%: Stage 1
- * - 25–49%: Stage 2
- * - 50–99%: Stage 3
- * - 100%: Stage 4
- */
 export function calculatePlantGrowthStage(progress: number): PlantGrowthStage {
-  const clamped = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+  const clamped = Math.max(
+    0,
+    Math.min(1, Number.isFinite(progress) ? progress : 0),
+  );
   if (clamped >= 1) {
     return 4;
   }
@@ -36,9 +34,6 @@ export function calculatePlantGrowthStage(progress: number): PlantGrowthStage {
   return 1;
 }
 
-/**
- * Formats remaining seconds as MM:SS (< 1 hour) or HH:MM:SS (>= 1 hour).
- */
 export function formatCountdown(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
   const hours = Math.floor(safe / 3600);
@@ -51,13 +46,6 @@ export function formatCountdown(totalSeconds: number): string {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
-/**
- * Derives an authoritative timer snapshot from persisted timestamps.
- * Defensively handles backward/forward system clock changes and invalid timestamps:
- * - Remaining time is always clamped to [0, plannedDurationSeconds].
- * - Elapsed time is always clamped to [persistedActual, plannedDurationSeconds].
- * - Paused sessions freeze remaining time and never count paused wall time.
- */
 export function calculateFocusTimerSnapshot(
   session: ActiveFocusSession | null,
   now: Date,
@@ -67,11 +55,54 @@ export function calculateFocusTimerSnapshot(
     const planned = Math.max(1, Math.floor(fallbackPlannedSeconds));
     return {
       status: 'idle',
+      focusMode: 'pomodoro',
       plannedDurationSeconds: planned,
       elapsedSeconds: 0,
       remainingSeconds: planned,
       progress: 0,
       growthStage: 1,
+      isExpired: false,
+      logicalCompletedAt: null,
+    };
+  }
+
+  const focusMode = session.focusMode ?? 'pomodoro';
+
+  // Stopwatch mode: counts up from updatedAt (resume point) + persisted actualDurationSeconds.
+  if (focusMode === 'stopwatch') {
+    const persistedActual = Math.max(0, Math.floor(session.actualDurationSeconds));
+    if (session.status === 'paused') {
+      const progress = Math.min(1, persistedActual / STOPWATCH_GROWTH_CYCLE_SECONDS);
+      return {
+        status: 'paused',
+        focusMode: 'stopwatch',
+        plannedDurationSeconds: session.plannedDurationSeconds,
+        elapsedSeconds: persistedActual,
+        remainingSeconds: 0,
+        progress,
+        growthStage: calculatePlantGrowthStage(progress),
+        isExpired: false,
+        logicalCompletedAt: null,
+      };
+    }
+
+    const segmentStartMs =
+      parseTimestampMs(session.updatedAt) ?? parseTimestampMs(session.startedAt);
+    const deltaSeconds =
+      segmentStartMs !== null
+        ? Math.max(0, Math.floor((now.getTime() - segmentStartMs) / 1000))
+        : 0;
+    const elapsedSeconds = persistedActual + deltaSeconds;
+    const progress = Math.min(1, elapsedSeconds / STOPWATCH_GROWTH_CYCLE_SECONDS);
+
+    return {
+      status: 'running',
+      focusMode: 'stopwatch',
+      plannedDurationSeconds: session.plannedDurationSeconds,
+      elapsedSeconds,
+      remainingSeconds: 0,
+      progress,
+      growthStage: calculatePlantGrowthStage(progress),
       isExpired: false,
       logicalCompletedAt: null,
     };
@@ -88,6 +119,7 @@ export function calculateFocusTimerSnapshot(
     const progress = Math.max(0, Math.min(1, persistedActual / planned));
     return {
       status: 'paused',
+      focusMode,
       plannedDurationSeconds: planned,
       elapsedSeconds: persistedActual,
       remainingSeconds: remaining,
@@ -102,12 +134,12 @@ export function calculateFocusTimerSnapshot(
   const expectedEndMs = parseTimestampMs(session.expectedEndAt);
   const startedMs = parseTimestampMs(session.startedAt);
 
-  // If expectedEndAt is corrupted/unparseable, fall back cleanly to persisted actual duration.
   if (expectedEndMs === null) {
     const remaining = Math.max(0, planned - persistedActual);
     const progress = Math.max(0, Math.min(1, persistedActual / planned));
     return {
       status: 'running',
+      focusMode,
       plannedDurationSeconds: planned,
       elapsedSeconds: persistedActual,
       remainingSeconds: remaining,
@@ -118,10 +150,7 @@ export function calculateFocusTimerSnapshot(
     };
   }
 
-  // Raw remaining seconds from expectedEndAt.
   const rawRemainingMs = expectedEndMs - nowMs;
-
-  // Backward clock jump guard: remaining cannot exceed (planned - persistedActual).
   const maxRemainingSeconds = Math.max(0, planned - persistedActual);
   const clampedRemainingSeconds = Math.max(
     0,
@@ -131,11 +160,14 @@ export function calculateFocusTimerSnapshot(
   const isExpired = rawRemainingMs <= 0 || clampedRemainingSeconds === 0;
   const elapsedSeconds = isExpired
     ? planned
-    : Math.max(persistedActual, Math.min(planned, planned - clampedRemainingSeconds));
-  const progress = isExpired ? 1 : Math.max(0, Math.min(1, elapsedSeconds / planned));
+    : Math.max(
+        persistedActual,
+        Math.min(planned, planned - clampedRemainingSeconds),
+      );
+  const progress = isExpired
+    ? 1
+    : Math.max(0, Math.min(1, elapsedSeconds / planned));
 
-  // Logical completion timestamp: prefer expectedEndAt (bounded after startedAt)
-  // rather than attributing arbitrary offline wall time after expiration.
   const logicalCompletedAt = isExpired
     ? startedMs !== null && expectedEndMs < startedMs
       ? new Date(startedMs + planned * 1000).toISOString()
@@ -144,6 +176,7 @@ export function calculateFocusTimerSnapshot(
 
   return {
     status: 'running',
+    focusMode,
     plannedDurationSeconds: planned,
     elapsedSeconds,
     remainingSeconds: isExpired ? 0 : clampedRemainingSeconds,
@@ -154,14 +187,13 @@ export function calculateFocusTimerSnapshot(
   };
 }
 
-/**
- * Computes a new expectedEndAt timestamp when resuming a paused session,
- * preserving the original startedAt and excluding paused wall time.
- */
 export function calculateResumeExpectedEndAt(
   session: ActiveFocusSession,
   now: Date,
 ): string {
+  if (session.focusMode === 'stopwatch') {
+    return new Date(now.getTime() + 180 * 60 * 1000).toISOString();
+  }
   const planned = Math.max(1, Math.floor(session.plannedDurationSeconds));
   const persistedActual = Math.max(
     0,
@@ -171,9 +203,6 @@ export function calculateResumeExpectedEndAt(
   return new Date(now.getTime() + remainingSeconds * 1000).toISOString();
 }
 
-/**
- * Timestamp-based snapshot calculation for transient short/long break timers.
- */
 export function calculateBreakTimerSnapshot(
   activeBreak: BreakTimerState,
   now: Date,

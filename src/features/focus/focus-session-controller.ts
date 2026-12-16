@@ -1,3 +1,4 @@
+import { FOCUS_REWARD_RULES } from '../../constants/balancing';
 import {
   createFocusSession,
   getActiveFocusSession,
@@ -5,10 +6,17 @@ import {
   getFocusCategories,
   getFocusSessionById,
   getPlantCatalog,
+  getUnlockedSpecies,
   updateFocusSessionState,
   type DatabaseClient,
 } from '../../database';
-import type { ActiveFocusSession, FocusSession } from '../../types';
+import type {
+  ActiveFocusSession,
+  FocusMode,
+  FocusSession,
+  RewardReceipt,
+} from '../../types';
+import { finalizeCompletedSessionReward } from '../economy/reward-service';
 import { validateCustomFocusMinutes } from './duration-utils';
 import {
   calculateFocusTimerSnapshot,
@@ -29,10 +37,6 @@ import {
 
 let operationQueue: Promise<unknown> = Promise.resolve();
 
-/**
- * Serializes all focus session lifecycle mutations so double-taps and
- * concurrent async calls cannot create orphaned sessions or race conditions.
- */
 function enqueueFocusOperation<T>(task: () => Promise<T>): Promise<T> {
   const next = operationQueue.then(task, task);
   operationQueue = next.then(
@@ -46,17 +50,24 @@ async function completeExpiredSessionInternal(
   db: DatabaseClient,
   active: ActiveFocusSession,
   now: Date,
-): Promise<FocusSession> {
+): Promise<{ session: FocusSession; rewardReceipt: RewardReceipt | null }> {
   const snapshot = calculateFocusTimerSnapshot(active, now);
   const completedAt = snapshot.logicalCompletedAt ?? now.toISOString();
 
-  return updateFocusSessionState(db, active.sessionId, {
+  const completed = await updateFocusSessionState(db, active.sessionId, {
     status: 'completed',
     actualDurationSeconds: active.plannedDurationSeconds,
     completedAt,
     rewardStatus: 'pending',
     updatedAt: now.toISOString(),
   });
+
+  const rewardResult = await finalizeCompletedSessionReward(completed.id, db);
+  const refreshed = (await getFocusSessionById(db, completed.id)) ?? completed;
+  return {
+    session: refreshed,
+    rewardReceipt: rewardResult?.receipt ?? null,
+  };
 }
 
 async function reconcileActiveInternal(
@@ -65,19 +76,29 @@ async function reconcileActiveInternal(
 ): Promise<ReconcileResult> {
   const active = await getActiveFocusSession(db);
   if (!active) {
-    return { action: 'none', activeSession: null, completedSession: null };
+    return {
+      action: 'none',
+      activeSession: null,
+      completedSession: null,
+      rewardReceipt: null,
+    };
   }
 
   const now = clock();
 
-  if (active.status === 'paused') {
-    return { action: 'restored', activeSession: active, completedSession: null };
+  if (active.status === 'paused' || active.focusMode === 'stopwatch') {
+    return {
+      action: 'restored',
+      activeSession: active,
+      completedSession: null,
+      rewardReceipt: null,
+    };
   }
 
   if (active.status === 'running') {
     const snapshot = calculateFocusTimerSnapshot(active, now);
     if (snapshot.isExpired) {
-      const completedSession = await completeExpiredSessionInternal(
+      const { session, rewardReceipt } = await completeExpiredSessionInternal(
         db,
         active,
         now,
@@ -85,20 +106,27 @@ async function reconcileActiveInternal(
       return {
         action: 'completed',
         activeSession: null,
-        completedSession,
+        completedSession: session,
+        rewardReceipt,
       };
     }
 
-    return { action: 'restored', activeSession: active, completedSession: null };
+    return {
+      action: 'restored',
+      activeSession: active,
+      completedSession: null,
+      rewardReceipt: null,
+    };
   }
 
-  return { action: 'none', activeSession: null, completedSession: null };
+  return {
+    action: 'none',
+    activeSession: null,
+    completedSession: null,
+    rewardReceipt: null,
+  };
 }
 
-/**
- * Reconciles any persisted active focus session on app startup, foreground
- * return, or timer expiration. Completes expired running sessions exactly once.
- */
 export function reconcileActiveFocusSession(
   clock: Clock = systemClock,
   db: DatabaseClient = getDatabase(),
@@ -106,24 +134,28 @@ export function reconcileActiveFocusSession(
   return enqueueFocusOperation(() => reconcileActiveInternal(db, clock));
 }
 
-/**
- * Starts a new focus session after validating duration, category, plant, and
- * ensuring no active session already exists.
- */
 export function startFocusSession(
   input: StartFocusSessionInput,
   clock: Clock = systemClock,
   db: DatabaseClient = getDatabase(),
 ): Promise<SessionActionResult> {
   return enqueueFocusOperation(async () => {
-    const durationCheck = validateCustomFocusMinutes(input.durationMinutes);
-    if (!durationCheck.valid || durationCheck.minutes === null) {
-      throw new InvalidFocusDurationError(
-        `Focus duration must be an integer between 5 and 180 minutes. Received: ${input.durationMinutes}`,
-      );
+    const focusMode: FocusMode = input.focusMode ?? 'pomodoro';
+    let plannedDurationSeconds: number;
+
+    if (focusMode === 'stopwatch') {
+      // Stopwatch stores max reward-eligible window (180m) as reference planned duration.
+      plannedDurationSeconds = FOCUS_REWARD_RULES.maxStopwatchRewardSeconds;
+    } else {
+      const durationCheck = validateCustomFocusMinutes(input.durationMinutes);
+      if (!durationCheck.valid || durationCheck.minutes === null) {
+        throw new InvalidFocusDurationError(
+          `Focus duration must be an integer between 5 and 180 minutes. Received: ${input.durationMinutes}`,
+        );
+      }
+      plannedDurationSeconds = durationCheck.minutes * 60;
     }
 
-    // Reconcile any expired running session before checking active exclusivity.
     const reconciled = await reconcileActiveInternal(db, clock);
     if (reconciled.activeSession) {
       throw new ActiveSessionExistsError(reconciled.activeSession.sessionId);
@@ -137,14 +169,21 @@ export function startFocusSession(
     }
 
     if (input.plantCatalogId) {
-      const plants = await getPlantCatalog(db);
-      if (!plants.some((p) => p.id === input.plantCatalogId)) {
-        throw new Error(`Invalid starter plant "${input.plantCatalogId}".`);
+      const [plants, unlocked] = await Promise.all([
+        getPlantCatalog(db),
+        getUnlockedSpecies(db),
+      ]);
+      const targetPlant = plants.find((p) => p.id === input.plantCatalogId);
+      if (!targetPlant) {
+        throw new Error(`Invalid plant "${input.plantCatalogId}".`);
+      }
+      const unlockedSet = new Set(unlocked.map((u) => u.plantCatalogId));
+      if (!targetPlant.isStarter && !unlockedSet.has(targetPlant.id)) {
+        throw new Error(`Plant species "${targetPlant.slug}" is not unlocked.`);
       }
     }
 
     const now = clock();
-    const plannedDurationSeconds = durationCheck.minutes * 60;
     const startedAt = now.toISOString();
     const expectedEndAt = new Date(
       now.getTime() + plannedDurationSeconds * 1000,
@@ -155,6 +194,8 @@ export function startFocusSession(
       categoryId: input.categoryId,
       plantCatalogId: input.plantCatalogId,
       title: input.title ?? null,
+      focusMode,
+      sessionNote: input.sessionNote ?? null,
       plannedDurationSeconds,
       actualDurationSeconds: 0,
       startedAt,
@@ -172,10 +213,6 @@ export function startFocusSession(
   });
 }
 
-/**
- * Pauses a running session. If the session has already expired at the current
- * timestamp, reconciles and completes it instead of accepting a conflicting pause.
- */
 export function pauseFocusSession(
   sessionId: string,
   clock: Clock = systemClock,
@@ -201,13 +238,17 @@ export function pauseFocusSession(
     const now = clock();
     const snapshot = calculateFocusTimerSnapshot(active, now);
 
-    // Reconcile expired running session as completed before accepting pause.
-    if (snapshot.isExpired) {
-      const completed = await completeExpiredSessionInternal(db, active, now);
+    if (active.focusMode !== 'stopwatch' && snapshot.isExpired) {
+      const { session, rewardReceipt } = await completeExpiredSessionInternal(
+        db,
+        active,
+        now,
+      );
       return {
         outcome: 'completed',
-        session: completed,
+        session,
         activeSession: null,
+        rewardReceipt,
       };
     }
 
@@ -228,10 +269,6 @@ export function pauseFocusSession(
   });
 }
 
-/**
- * Resumes a paused session by generating a new expectedEndAt from the frozen
- * remaining duration while preserving the original startedAt timestamp.
- */
 export function resumeFocusSession(
   sessionId: string,
   clock: Clock = systemClock,
@@ -276,9 +313,68 @@ export function resumeFocusSession(
 }
 
 /**
- * Cancels an active running or paused session. If a running session has already
- * expired, reconciles and completes it instead of forfeiting it.
+ * Manually finishes a running or paused stopwatch session.
+ * Grants atomic rewards if >= 5 actual focused minutes (capped at 180 min).
  */
+export function finishStopwatchSession(
+  sessionId: string,
+  clock: Clock = systemClock,
+  db: DatabaseClient = getDatabase(),
+): Promise<SessionActionResult> {
+  return enqueueFocusOperation(async () => {
+    const existing = await getFocusSessionById(db, sessionId);
+    if (!existing) {
+      throw new SessionNotFoundError(sessionId);
+    }
+    if (existing.focusMode !== 'stopwatch') {
+      throw new InvalidSessionTransitionError(existing.status, 'completed');
+    }
+    if (existing.status === 'completed' || existing.status === 'cancelled') {
+      throw new InvalidSessionTransitionError(existing.status, 'completed');
+    }
+
+    const active = await getActiveFocusSession(db);
+    if (!active || active.sessionId !== sessionId) {
+      throw new StaleSessionError(sessionId, active?.sessionId ?? null);
+    }
+
+    const now = clock();
+    const nowIsoStr = now.toISOString();
+    const snapshot = calculateFocusTimerSnapshot(active, now);
+
+    // If paused, allow completing directly by resuming internally in DB state check:
+    if (active.status === 'paused') {
+      await updateFocusSessionState(db, sessionId, {
+        status: 'running',
+        actualDurationSeconds: snapshot.elapsedSeconds,
+        pausedAt: null,
+        updatedAt: nowIsoStr,
+      });
+    }
+
+    const completed = await updateFocusSessionState(db, sessionId, {
+      status: 'completed',
+      actualDurationSeconds: snapshot.elapsedSeconds,
+      completedAt: nowIsoStr,
+      rewardStatus:
+        snapshot.elapsedSeconds >= FOCUS_REWARD_RULES.minEligibleSeconds
+          ? 'pending'
+          : 'not_applicable',
+      updatedAt: nowIsoStr,
+    });
+
+    const rewardResult = await finalizeCompletedSessionReward(completed.id, db);
+    const refreshed = (await getFocusSessionById(db, completed.id)) ?? completed;
+
+    return {
+      outcome: 'completed',
+      session: refreshed,
+      activeSession: null,
+      rewardReceipt: rewardResult?.receipt ?? null,
+    };
+  });
+}
+
 export function cancelFocusSession(
   sessionId: string,
   clock: Clock = systemClock,
@@ -301,13 +397,21 @@ export function cancelFocusSession(
     const now = clock();
     const snapshot = calculateFocusTimerSnapshot(active, now);
 
-    // Reconcile expired running session as completed before accepting cancel.
-    if (active.status === 'running' && snapshot.isExpired) {
-      const completed = await completeExpiredSessionInternal(db, active, now);
+    if (
+      active.focusMode !== 'stopwatch' &&
+      active.status === 'running' &&
+      snapshot.isExpired
+    ) {
+      const { session, rewardReceipt } = await completeExpiredSessionInternal(
+        db,
+        active,
+        now,
+      );
       return {
         outcome: 'completed',
-        session: completed,
+        session,
         activeSession: null,
+        rewardReceipt,
       };
     }
 

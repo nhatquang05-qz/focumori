@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image, StyleSheet, View } from 'react-native';
 
 import {
   AppHeader,
+  Button,
   Card,
   Chip,
   EmptyState,
@@ -10,23 +12,53 @@ import {
   Screen,
   SectionHeader,
   Text,
+  Toast,
 } from '@/components/ui';
 import { resolvePlantDetailById } from '@/features/collection/plant-assets';
 import { secondsToWholeMinutes } from '@/features/focus/duration-utils';
+import { unlockPlantSpecies } from '@/features/shop/shop-service';
 import { useTranslation } from '@/locales';
-import { selectPlantCatalog, useGardenStore } from '@/stores';
+import {
+  selectGardenItems,
+  selectPlantCatalog,
+  selectUnlockedSpecies,
+  selectUserPlants,
+  useGardenStore,
+  useWalletStore,
+} from '@/stores';
 import { useAppTheme } from '@/theme';
 
 export default function PlantDetailScreen() {
   const theme = useAppTheme();
-  const { t } = useTranslation();
+  const { locale, t } = useTranslation();
   const params = useLocalSearchParams<{ id?: string | string[] }>();
 
   const plantId = Array.isArray(params.id) ? params.id[0] : params.id;
   const plantCatalog = useGardenStore(selectPlantCatalog);
-  const userPlants = useGardenStore((state) => state.userPlants);
+  const userPlants = useGardenStore(selectUserPlants);
+  const unlockedSpecies = useGardenStore(selectUnlockedSpecies);
+  const gardenItems = useGardenStore(selectGardenItems);
+  const reloadGarden = useGardenStore((s) => s.reloadGarden);
+  const reloadWallet = useWalletStore((s) => s.reloadWallet);
 
-  const detail = resolvePlantDetailById(plantId, plantCatalog, userPlants);
+  const [busy, setBusy] = useState(false);
+  const [toast, setToast] = useState<{
+    message: string;
+    tone: 'success' | 'error';
+  } | null>(null);
+
+  const unlockedIds = unlockedSpecies.map((u) => u.plantCatalogId);
+  const placedPlantIds = gardenItems
+    .map((g) => g.userPlantId)
+    .filter((id): id is string => Boolean(id));
+
+  const detail = resolvePlantDetailById(
+    plantId,
+    plantCatalog,
+    userPlants,
+    unlockedIds,
+    placedPlantIds,
+  );
 
   if (!detail) {
     return (
@@ -44,11 +76,41 @@ export default function PlantDetailScreen() {
     );
   }
 
+  const displayName = locale === 'vi' ? detail.nameVi : detail.nameEn;
+  const displayDesc = locale === 'vi' ? detail.descVi : detail.descEn;
   const matureStage = detail.stages[detail.stages.length - 1];
+
+  const handleUnlock = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await unlockPlantSpecies(detail.id);
+      await Promise.all([reloadGarden(), reloadWallet()]);
+      setToast({
+        message: t('shop.unlockSuccess', { name: displayName }),
+        tone: 'success',
+      });
+    } catch (error) {
+      setToast({
+        message: error instanceof Error ? error.message : 'Unable to unlock.',
+        tone: 'error',
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Screen contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}>
-      <AppHeader title={t(detail.nameKey)} showBack />
+      <AppHeader title={displayName} showBack />
+
+      {toast ? (
+        <Toast
+          message={toast.message}
+          tone={toast.tone}
+          onDismiss={() => setToast(null)}
+        />
+      ) : null}
 
       <Card variant="elevated" style={[styles.heroCard, { gap: theme.spacing.sm }]}>
         <View
@@ -63,7 +125,7 @@ export default function PlantDetailScreen() {
           <Image
             source={matureStage.source}
             resizeMode="contain"
-            accessibilityLabel={t(detail.nameKey)}
+            accessibilityLabel={displayName}
             style={styles.heroImage}
           />
         </View>
@@ -72,20 +134,23 @@ export default function PlantDetailScreen() {
           <RarityBadge rarity={detail.rarity} />
           <Chip
             label={
-              detail.isCatalogEntry
+              detail.isStarter
                 ? t('collection.starterTag')
-                : t('collection.upcomingTag')
+                : detail.isUnlocked
+                  ? t('common.unlocked')
+                  : t('common.levelReq', { level: detail.requiredLevel })
             }
-            tone={detail.isCatalogEntry ? 'primary' : 'warning'}
+            tone={detail.isUnlocked ? 'success' : 'warning'}
           />
         </View>
 
         <Text variant="body" color="textSecondary" align="center">
-          {t(detail.descriptionKey)}
+          {displayDesc}
         </Text>
         <Text variant="caption" color="textMuted" align="center">
           {t('plantDetail.baseGrowth', {
             minutes: secondsToWholeMinutes(detail.baseGrowthSeconds),
+            min: secondsToWholeMinutes(detail.minFocusSeconds),
           })}
         </Text>
       </Card>
@@ -118,15 +183,29 @@ export default function PlantDetailScreen() {
         </View>
       </Card>
 
-      <Card variant="muted" style={{ gap: theme.spacing.xs }}>
+      <Card variant="muted" style={{ gap: theme.spacing.sm }}>
         <SectionHeader title={t('plantDetail.ownershipSection')} />
         <Text variant="body" color="textSecondary">
-          {!detail.isCatalogEntry
-            ? t('plantDetail.upcomingSummary')
+          {!detail.isUnlocked
+            ? t('plantDetail.lockedSummary', { level: detail.requiredLevel })
             : detail.ownedCount > 0
-              ? t('plantDetail.ownedSummary', { count: detail.ownedCount })
+              ? t('plantDetail.ownedSummary', {
+                  owned: detail.ownedCount,
+                  placed: detail.placedCount,
+                })
               : t('plantDetail.notOwnedSummary')}
         </Text>
+
+        {!detail.isUnlocked ? (
+          <Button
+            label={`${t('plantDetail.unlockNow')} (${detail.unlockCostLeaf} ${t('currency.leaf')}${detail.unlockCostDew > 0 ? ` · ${detail.unlockCostDew} ${t('currency.dew')}` : ''})`}
+            loading={busy}
+            fullWidth
+            onPress={() => {
+              void handleUnlock();
+            }}
+          />
+        ) : null}
       </Card>
     </Screen>
   );

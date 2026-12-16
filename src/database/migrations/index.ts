@@ -1,8 +1,12 @@
 import { nowIso } from '../../utils/id';
 import type { DatabaseClient, Migration } from '../types';
 import { migration001InitialSchema } from './001_initial_schema';
+import { migration002MegaPhaseSchema } from './002_mega_phase_schema';
 
-export const MIGRATIONS: readonly Migration[] = [migration001InitialSchema];
+export const MIGRATIONS: readonly Migration[] = [
+  migration001InitialSchema,
+  migration002MegaPhaseSchema,
+];
 
 interface SchemaMigrationRow {
   version: number;

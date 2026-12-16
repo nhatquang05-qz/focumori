@@ -1,5 +1,13 @@
 export type ThemePreference = 'system' | 'light' | 'dark';
 
+export type FocusMode =
+  | 'quick'
+  | 'pomodoro'
+  | 'deep'
+  | 'long'
+  | 'custom'
+  | 'stopwatch';
+
 export interface UserProfile {
   id: string;
   displayName: string;
@@ -22,6 +30,12 @@ export interface UserSettings {
   theme: ThemePreference;
   soundEnabled: boolean;
   hapticsEnabled: boolean;
+  ambientSoundId: string | null;
+  ambientVolume: number;
+  keepAwakeEnabled: boolean;
+  notificationsEnabled: boolean;
+  dailyReminderTime: string | null;
+  reduceMotionEnabled: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -83,6 +97,8 @@ export interface FocusSession {
   userId: string;
   categoryId: string | null;
   title: string | null;
+  focusMode: FocusMode;
+  sessionNote: string | null;
   plannedDurationSeconds: number;
   actualDurationSeconds: number;
   startedAt: string;
@@ -102,6 +118,9 @@ export interface ActiveFocusSession {
   userId: string;
   categoryId: string | null;
   title: string | null;
+  focusMode: FocusMode;
+  sessionNote: string | null;
+  notificationId: string | null;
   plannedDurationSeconds: number;
   actualDurationSeconds: number;
   startedAt: string;
@@ -140,6 +159,10 @@ export interface PlantDefinition {
   baseGrowthSeconds: number;
   seedCostLeaf: number;
   seedCostDew: number;
+  requiredLevel: number;
+  minFocusSeconds: number;
+  unlockCostLeaf: number;
+  unlockCostDew: number;
   isStarter: boolean;
   createdAt: string;
   updatedAt: string;
@@ -149,6 +172,8 @@ export interface UserPlant {
   id: string;
   userId: string;
   plantCatalogId: string;
+  focusSessionId: string | null;
+  focusDurationSeconds: number;
   nickname: string | null;
   growthStage: number;
   totalFocusedSeconds: number;
@@ -168,6 +193,8 @@ export interface ItemCatalogEntry {
   gridHeight: number;
   costLeaf: number;
   costDew: number;
+  requiredLevel: number;
+  assetKey: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -190,7 +217,63 @@ export interface GardenItem {
   itemCatalogId: string | null;
   gridX: number;
   gridY: number;
+  footprintWidth: number;
+  footprintHeight: number;
   rotation: GardenRotation;
+  isSymmetric: boolean;
   placedAt: string;
   updatedAt: string;
+}
+
+export interface RewardReceipt {
+  id: string;
+  sessionId: string;
+  userId: string;
+  leafEarned: number;
+  dewEarned: number;
+  expEarned: number;
+  userPlantId: string | null;
+  plantCatalogId: string | null;
+  levelBefore: number;
+  levelAfter: number;
+  createdAt: string;
+}
+
+export interface UnlockedSpecies {
+  id: string;
+  userId: string;
+  plantCatalogId: string;
+  unlockedAt: string;
+}
+
+export type RewardClaimType =
+  | 'daily_mission'
+  | 'daily_login'
+  | 'streak_milestone'
+  | 'achievement';
+
+export interface RewardClaim {
+  id: string;
+  userId: string;
+  claimType: RewardClaimType;
+  claimKey: string;
+  leafAwarded: number;
+  dewAwarded: number;
+  claimedAt: string;
+}
+
+export interface DailyLoginState {
+  id: 'current';
+  userId: string;
+  currentDay: number;
+  lastClaimDate: string | null;
+  updatedAt: string;
+}
+
+export interface AchievementRecord {
+  id: string;
+  userId: string;
+  achievementId: string;
+  unlockedAt: string;
+  claimedAt: string | null;
 }

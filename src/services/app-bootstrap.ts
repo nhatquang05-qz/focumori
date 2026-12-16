@@ -1,4 +1,5 @@
 import {
+  getAllCompletedFocusSessions,
   getCompletedFocusSummary,
   getDatabase,
   getFocusCategories,
@@ -6,7 +7,9 @@ import {
   getFocusSessionsSince,
   getGardenItems,
   getInventory,
+  getItemCatalog,
   getPlantCatalog,
+  getUnlockedSpecies,
   getUserPlants,
   getUserProfile,
   getUserSettings,
@@ -14,6 +17,7 @@ import {
   getWalletTransactions,
   initializeDatabase,
 } from '../database';
+import { recoverPendingSessionRewards } from '../features/economy/reward-service';
 import { reconcileActiveFocusSession } from '../features/focus/focus-session-controller';
 import { systemClock, type Clock } from '../features/focus/focus-timer-types';
 import {
@@ -35,9 +39,6 @@ let bootstrapPromise: Promise<boolean> | null = null;
 
 export type InitialAppRoute = '/onboarding' | '/(tabs)/focus';
 
-/**
- * Pure routing decision executed once app initialization completes.
- */
 export function resolveInitialRoute(
   status: AppLifecycleStatus,
   onboardingCompleted: boolean,
@@ -54,8 +55,11 @@ async function hydrateAllStoresFromDatabase(
   const db = getDatabase();
   const now = clock();
 
-  // Reconcile any persisted active or expired focus session exactly once first.
+  // 1. Reconcile any persisted active or expired focus session exactly once.
   const reconciled = await reconcileActiveFocusSession(clock, db);
+
+  // 2. Recover any pending rewards from prior completed sessions (including Phase 2.1).
+  await recoverPendingSessionRewards(db);
 
   const historySince = new Date(
     now.getFullYear(),
@@ -75,9 +79,12 @@ async function hydrateAllStoresFromDatabase(
     recentTransactions,
     categories,
     sessions,
+    allCompletedSessions,
     sessionCount,
     completedSummary,
     plantCatalog,
+    itemCatalog,
+    unlockedSpecies,
     userPlants,
     gardenItems,
     inventoryItems,
@@ -85,12 +92,15 @@ async function hydrateAllStoresFromDatabase(
     getUserProfile(db),
     getUserSettings(db),
     getWallet(db),
-    getWalletTransactions(db, 20),
+    getWalletTransactions(db, 30),
     getFocusCategories(db),
     getFocusSessionsSince(db, historySince),
+    getAllCompletedFocusSessions(db),
     getFocusSessionCount(db),
-    getCompletedFocusSummary(db, todayStart),
+    getCompletedFocusSummary(db, todayStart, undefined, now.toISOString()),
     getPlantCatalog(db),
+    getItemCatalog(db),
+    getUnlockedSpecies(db),
     getUserPlants(db),
     getGardenItems(db),
     getInventory(db),
@@ -102,28 +112,23 @@ async function hydrateAllStoresFromDatabase(
   useFocusStore.getState().hydrateFocus({
     categories,
     sessions,
+    allCompletedSessions,
     activeSession: reconciled.activeSession,
     sessionCount,
     completedSummary,
     lastCompletedSession: reconciled.completedSession,
+    lastRewardReceipt: reconciled.rewardReceipt,
   });
   useGardenStore.getState().hydrateGarden({
     plantCatalog,
+    itemCatalog,
+    unlockedSpecies,
     userPlants,
     gardenItems,
   });
   useInventoryStore.getState().hydrateInventory(inventoryItems);
 }
 
-/**
- * Executes the full offline application startup sequence:
- * 1. Initialize SQLite & apply pending migrations & seed defaults
- * 2. Reconcile persisted active focus session (restoring or completing once)
- * 3. Load user profile, settings, wallet, focus, garden, and inventory data
- * 4. Hydrate Zustand stores
- * 5. Read onboarding preference
- * 6. Mark application as ready
- */
 export async function bootstrapApplication(
   clock: Clock = systemClock,
 ): Promise<boolean> {
@@ -161,18 +166,12 @@ export async function completeOnboarding(): Promise<void> {
   useAppStore.getState().setOnboardingCompleted(true);
 }
 
-/**
- * Reloads authoritative data from SQLite and re-hydrates all Zustand stores.
- */
 export async function reloadPersistedData(
   clock: Clock = systemClock,
 ): Promise<void> {
   await hydrateAllStoresFromDatabase(clock);
 }
 
-/**
- * Resets all runtime Zustand stores to their initial empty state (for tests).
- */
 export function resetAllStores(): void {
   useAppStore.getState().reset();
   useUserStore.getState().reset();

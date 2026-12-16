@@ -7,6 +7,7 @@ import type {
   ItemType,
   PlantDefinition,
   PlantRarity,
+  UnlockedSpecies,
   UserPlant,
 } from '../../types';
 import { createId, nowIso } from '../../utils/id';
@@ -45,6 +46,13 @@ export class InvalidInventoryQuantityError extends Error {
   }
 }
 
+export class PlantAlreadyPlacedError extends Error {
+  constructor(userPlantId: string) {
+    super(`Plant instance "${userPlantId}" is already placed in the garden.`);
+    this.name = 'PlantAlreadyPlacedError';
+  }
+}
+
 interface PlantCatalogRow {
   id: string;
   slug: string;
@@ -55,6 +63,10 @@ interface PlantCatalogRow {
   base_growth_seconds: number;
   seed_cost_leaf: number;
   seed_cost_dew: number;
+  required_level: number | null;
+  min_focus_seconds: number | null;
+  unlock_cost_leaf: number | null;
+  unlock_cost_dew: number | null;
   is_starter: number;
   created_at: string;
   updated_at: string;
@@ -64,6 +76,8 @@ interface UserPlantRow {
   id: string;
   user_id: string;
   plant_catalog_id: string;
+  focus_session_id: string | null;
+  focus_duration_seconds: number | null;
   nickname: string | null;
   growth_stage: number;
   total_focused_seconds: number;
@@ -83,6 +97,8 @@ interface ItemCatalogRow {
   grid_height: number;
   cost_leaf: number;
   cost_dew: number;
+  required_level: number | null;
+  asset_key: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -105,9 +121,19 @@ interface GardenItemRow {
   item_catalog_id: string | null;
   grid_x: number;
   grid_y: number;
+  footprint_width: number | null;
+  footprint_height: number | null;
   rotation: GardenRotation;
+  is_symmetric: number | null;
   placed_at: string;
   updated_at: string;
+}
+
+interface UnlockedSpeciesRow {
+  id: string;
+  user_id: string;
+  plant_catalog_id: string;
+  unlocked_at: string;
 }
 
 function mapPlantCatalog(row: PlantCatalogRow): PlantDefinition {
@@ -121,6 +147,10 @@ function mapPlantCatalog(row: PlantCatalogRow): PlantDefinition {
     baseGrowthSeconds: row.base_growth_seconds,
     seedCostLeaf: row.seed_cost_leaf,
     seedCostDew: row.seed_cost_dew,
+    requiredLevel: row.required_level ?? 1,
+    minFocusSeconds: row.min_focus_seconds ?? 300,
+    unlockCostLeaf: row.unlock_cost_leaf ?? row.seed_cost_leaf,
+    unlockCostDew: row.unlock_cost_dew ?? row.seed_cost_dew,
     isStarter: row.is_starter === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -132,6 +162,8 @@ function mapUserPlant(row: UserPlantRow): UserPlant {
     id: row.id,
     userId: row.user_id,
     plantCatalogId: row.plant_catalog_id,
+    focusSessionId: row.focus_session_id ?? null,
+    focusDurationSeconds: row.focus_duration_seconds ?? row.total_focused_seconds,
     nickname: row.nickname,
     growthStage: row.growth_stage,
     totalFocusedSeconds: row.total_focused_seconds,
@@ -153,6 +185,8 @@ function mapItemCatalog(row: ItemCatalogRow): ItemCatalogEntry {
     gridHeight: row.grid_height,
     costLeaf: row.cost_leaf,
     costDew: row.cost_dew,
+    requiredLevel: row.required_level ?? 1,
+    assetKey: row.asset_key ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -179,7 +213,10 @@ function mapGardenItem(row: GardenItemRow): GardenItem {
     itemCatalogId: row.item_catalog_id,
     gridX: row.grid_x,
     gridY: row.grid_y,
+    footprintWidth: row.footprint_width ?? 1,
+    footprintHeight: row.footprint_height ?? 1,
     rotation: row.rotation,
+    isSymmetric: (row.is_symmetric ?? 1) === 1,
     placedAt: row.placed_at,
     updatedAt: row.updated_at,
   };
@@ -196,38 +233,118 @@ function assertValidRotation(rotation: number): asserts rotation is GardenRotati
   }
 }
 
-function assertValidCoordinates(
+export function getOccupiedCells(
   gridX: number,
   gridY: number,
-  width: number,
-  height: number,
+  footprintWidth: number = 1,
+  footprintHeight: number = 1,
+): { x: number; y: number }[] {
+  const cells: { x: number; y: number }[] = [];
+  for (let dx = 0; dx < footprintWidth; dx += 1) {
+    for (let dy = 0; dy < footprintHeight; dy += 1) {
+      cells.push({ x: gridX + dx, y: gridY + dy });
+    }
+  }
+  return cells;
+}
+
+function assertFootprintInBounds(
+  gridX: number,
+  gridY: number,
+  footprintWidth: number,
+  footprintHeight: number,
+  gardenWidth: number,
+  gardenHeight: number,
 ): void {
   if (
     !Number.isInteger(gridX) ||
     !Number.isInteger(gridY) ||
+    !Number.isInteger(footprintWidth) ||
+    !Number.isInteger(footprintHeight) ||
+    footprintWidth < 1 ||
+    footprintHeight < 1 ||
     gridX < 0 ||
     gridY < 0 ||
-    gridX >= width ||
-    gridY >= height
+    gridX + footprintWidth > gardenWidth ||
+    gridY + footprintHeight > gardenHeight
   ) {
-    throw new InvalidGardenCoordinateError(gridX, gridY, width, height);
+    throw new InvalidGardenCoordinateError(
+      gridX,
+      gridY,
+      gardenWidth,
+      gardenHeight,
+    );
   }
+}
+
+export function checkFootprintCollision(
+  existingItems: readonly GardenItem[],
+  candidateX: number,
+  candidateY: number,
+  candidateW: number,
+  candidateH: number,
+  ignoreGardenItemId?: string,
+): { x: number; y: number } | null {
+  const candidateCells = getOccupiedCells(
+    candidateX,
+    candidateY,
+    candidateW,
+    candidateH,
+  );
+  const occupiedSet = new Set<string>();
+
+  for (const item of existingItems) {
+    if (ignoreGardenItemId && item.id === ignoreGardenItemId) {
+      continue;
+    }
+    for (const cell of getOccupiedCells(
+      item.gridX,
+      item.gridY,
+      item.footprintWidth,
+      item.footprintHeight,
+    )) {
+      occupiedSet.add(`${cell.x},${cell.y}`);
+    }
+  }
+
+  for (const cell of candidateCells) {
+    if (occupiedSet.has(`${cell.x},${cell.y}`)) {
+      return cell;
+    }
+  }
+  return null;
 }
 
 export async function getPlantCatalog(
   db: DatabaseClient,
 ): Promise<PlantDefinition[]> {
   const rows = await db.getAllAsync<PlantCatalogRow>(
-    'SELECT * FROM plant_catalog ORDER BY is_starter DESC, seed_cost_leaf ASC, slug ASC',
+    'SELECT * FROM plant_catalog ORDER BY is_starter DESC, required_level ASC, unlock_cost_leaf ASC, slug ASC',
   );
   return rows.map(mapPlantCatalog);
+}
+
+export async function getUnlockedSpecies(
+  db: DatabaseClient,
+  userId: string = DEFAULT_USER_ID,
+): Promise<UnlockedSpecies[]> {
+  const rows = await db.getAllAsync<UnlockedSpeciesRow>(
+    'SELECT * FROM unlocked_species WHERE user_id = ? ORDER BY unlocked_at ASC',
+    userId,
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    userId: row.user_id,
+    plantCatalogId: row.plant_catalog_id,
+    unlockedAt: row.unlocked_at,
+  }));
 }
 
 export async function getItemCatalog(
   db: DatabaseClient,
 ): Promise<ItemCatalogEntry[]> {
   const rows = await db.getAllAsync<ItemCatalogRow>(
-    'SELECT * FROM item_catalog ORDER BY cost_leaf ASC, slug ASC',
+    'SELECT * FROM item_catalog ORDER BY required_level ASC, cost_leaf ASC, slug ASC',
   );
   return rows.map(mapItemCatalog);
 }
@@ -248,18 +365,33 @@ export async function createUserPlant(
   plantCatalogId: string,
   nickname: string | null = null,
   userId: string = DEFAULT_USER_ID,
+  options: {
+    focusSessionId?: string | null;
+    focusDurationSeconds?: number;
+    growthStage?: number;
+    isMature?: boolean;
+  } = {},
 ): Promise<UserPlant> {
   const timestamp = nowIso();
   const id = createId('uplant');
+  const growthStage = options.growthStage ?? 0;
+  const focusDurationSeconds = options.focusDurationSeconds ?? 0;
+  const isMature = options.isMature ?? false;
+
   await db.runAsync(
     `INSERT INTO user_plants (
-      id, user_id, plant_catalog_id, nickname, growth_stage,
-      total_focused_seconds, is_mature, acquired_at, updated_at
-    ) VALUES (?, ?, ?, ?, 0, 0, 0, ?, ?)`,
+      id, user_id, plant_catalog_id, focus_session_id, focus_duration_seconds,
+      nickname, growth_stage, total_focused_seconds, is_mature, acquired_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     id,
     userId,
     plantCatalogId,
+    options.focusSessionId ?? null,
+    focusDurationSeconds,
     nickname,
+    growthStage,
+    focusDurationSeconds,
+    isMature ? 1 : 0,
     timestamp,
     timestamp,
   );
@@ -268,10 +400,12 @@ export async function createUserPlant(
     id,
     userId,
     plantCatalogId,
+    focusSessionId: options.focusSessionId ?? null,
+    focusDurationSeconds,
     nickname,
-    growthStage: 0,
-    totalFocusedSeconds: 0,
-    isMature: false,
+    growthStage,
+    totalFocusedSeconds: focusDurationSeconds,
+    isMature,
     acquiredAt: timestamp,
     updatedAt: timestamp,
   };
@@ -324,7 +458,7 @@ export async function getInventory(
   return rows.map(mapInventory);
 }
 
-export async function adjustInventoryQuantity(
+export async function adjustInventoryQuantityInTransaction(
   db: DatabaseClient,
   itemKind: InventoryItemKind,
   referenceId: string,
@@ -337,60 +471,70 @@ export async function adjustInventoryQuantity(
     );
   }
 
-  return runInTransaction(db, async () => {
-    const existing = await db.getFirstAsync<InventoryRow>(
-      `SELECT * FROM inventory
-       WHERE user_id = ? AND item_kind = ? AND reference_id = ?`,
+  const existing = await db.getFirstAsync<InventoryRow>(
+    `SELECT * FROM inventory
+     WHERE user_id = ? AND item_kind = ? AND reference_id = ?`,
+    userId,
+    itemKind,
+    referenceId,
+  );
+
+  const timestamp = nowIso();
+  const currentQuantity = existing?.quantity ?? 0;
+  const nextQuantity = currentQuantity + delta;
+
+  if (nextQuantity < 0) {
+    throw new InvalidInventoryQuantityError(
+      `Inventory quantity cannot become negative (current: ${currentQuantity}, delta: ${delta}).`,
+    );
+  }
+
+  if (!existing) {
+    const id = createId('inv');
+    await db.runAsync(
+      `INSERT INTO inventory (id, user_id, item_kind, reference_id, quantity, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      id,
       userId,
       itemKind,
       referenceId,
-    );
-
-    const timestamp = nowIso();
-    const currentQuantity = existing?.quantity ?? 0;
-    const nextQuantity = currentQuantity + delta;
-
-    if (nextQuantity < 0) {
-      throw new InvalidInventoryQuantityError(
-        `Inventory quantity cannot become negative (current: ${currentQuantity}, delta: ${delta}).`,
-      );
-    }
-
-    if (!existing) {
-      const id = createId('inv');
-      await db.runAsync(
-        `INSERT INTO inventory (id, user_id, item_kind, reference_id, quantity, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        id,
-        userId,
-        itemKind,
-        referenceId,
-        nextQuantity,
-        timestamp,
-      );
-      return {
-        id,
-        userId,
-        itemKind,
-        referenceId,
-        quantity: nextQuantity,
-        updatedAt: timestamp,
-      };
-    }
-
-    await db.runAsync(
-      'UPDATE inventory SET quantity = ?, updated_at = ? WHERE id = ?',
       nextQuantity,
       timestamp,
-      existing.id,
     );
-
     return {
-      ...mapInventory(existing),
+      id,
+      userId,
+      itemKind,
+      referenceId,
       quantity: nextQuantity,
       updatedAt: timestamp,
     };
-  });
+  }
+
+  await db.runAsync(
+    'UPDATE inventory SET quantity = ?, updated_at = ? WHERE id = ?',
+    nextQuantity,
+    timestamp,
+    existing.id,
+  );
+
+  return {
+    ...mapInventory(existing),
+    quantity: nextQuantity,
+    updatedAt: timestamp,
+  };
+}
+
+export async function adjustInventoryQuantity(
+  db: DatabaseClient,
+  itemKind: InventoryItemKind,
+  referenceId: string,
+  delta: number,
+  userId: string = DEFAULT_USER_ID,
+): Promise<InventoryItem> {
+  return runInTransaction(db, () =>
+    adjustInventoryQuantityInTransaction(db, itemKind, referenceId, delta, userId),
+  );
 }
 
 export async function getGardenItems(
@@ -411,7 +555,10 @@ export interface PlaceGardenItemInput {
   itemCatalogId?: string | null;
   gridX: number;
   gridY: number;
+  footprintWidth?: number;
+  footprintHeight?: number;
   rotation?: GardenRotation;
+  isSymmetric?: boolean;
   userId?: string;
 }
 
@@ -421,25 +568,43 @@ export async function placeGardenItem(
 ): Promise<GardenItem> {
   const userId = input.userId ?? DEFAULT_USER_ID;
   const rotation = input.rotation ?? 0;
+  const footprintWidth = input.footprintWidth ?? 1;
+  const footprintHeight = input.footprintHeight ?? 1;
+  const isSymmetric = input.isSymmetric ?? true;
   assertValidRotation(rotation);
 
   return runInTransaction(db, async () => {
     const profile = await getUserProfile(db, userId);
-    assertValidCoordinates(
+    assertFootprintInBounds(
       input.gridX,
       input.gridY,
+      footprintWidth,
+      footprintHeight,
       profile.gardenWidth,
       profile.gardenHeight,
     );
 
-    const occupied = await db.getFirstAsync<{ id: string }>(
-      'SELECT id FROM garden_items WHERE user_id = ? AND grid_x = ? AND grid_y = ?',
-      userId,
+    if (input.userPlantId) {
+      const alreadyPlaced = await db.getFirstAsync<{ id: string }>(
+        'SELECT id FROM garden_items WHERE user_id = ? AND user_plant_id = ?',
+        userId,
+        input.userPlantId,
+      );
+      if (alreadyPlaced) {
+        throw new PlantAlreadyPlacedError(input.userPlantId);
+      }
+    }
+
+    const existingItems = await getGardenItems(db, userId);
+    const collision = checkFootprintCollision(
+      existingItems,
       input.gridX,
       input.gridY,
+      footprintWidth,
+      footprintHeight,
     );
-    if (occupied) {
-      throw new GardenTileOccupiedError(input.gridX, input.gridY);
+    if (collision) {
+      throw new GardenTileOccupiedError(collision.x, collision.y);
     }
 
     const id = createId('gitem');
@@ -448,8 +613,9 @@ export async function placeGardenItem(
     await db.runAsync(
       `INSERT INTO garden_items (
         id, user_id, item_kind, reference_id, user_plant_id, item_catalog_id,
-        grid_x, grid_y, rotation, placed_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        grid_x, grid_y, footprint_width, footprint_height, rotation, is_symmetric,
+        placed_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       userId,
       input.itemKind,
@@ -458,7 +624,10 @@ export async function placeGardenItem(
       input.itemCatalogId ?? null,
       input.gridX,
       input.gridY,
+      footprintWidth,
+      footprintHeight,
       rotation,
+      isSymmetric ? 1 : 0,
       timestamp,
       timestamp,
     );
@@ -472,7 +641,10 @@ export async function placeGardenItem(
       itemCatalogId: input.itemCatalogId ?? null,
       gridX: input.gridX,
       gridY: input.gridY,
+      footprintWidth,
+      footprintHeight,
       rotation,
+      isSymmetric,
       placedAt: timestamp,
       updatedAt: timestamp,
     };
@@ -491,32 +663,36 @@ export async function moveGardenItem(
   }
 
   return runInTransaction(db, async () => {
-    const existing = await db.getFirstAsync<GardenItemRow>(
+    const existingRow = await db.getFirstAsync<GardenItemRow>(
       'SELECT * FROM garden_items WHERE id = ?',
       gardenItemId,
     );
-    if (!existing) {
+    if (!existingRow) {
       throw new Error(`Garden item "${gardenItemId}" not found.`);
     }
+    const existing = mapGardenItem(existingRow);
 
-    const profile = await getUserProfile(db, existing.user_id);
-    assertValidCoordinates(
+    const profile = await getUserProfile(db, existing.userId);
+    assertFootprintInBounds(
       gridX,
       gridY,
+      existing.footprintWidth,
+      existing.footprintHeight,
       profile.gardenWidth,
       profile.gardenHeight,
     );
 
-    const occupied = await db.getFirstAsync<{ id: string }>(
-      `SELECT id FROM garden_items
-       WHERE user_id = ? AND grid_x = ? AND grid_y = ? AND id != ?`,
-      existing.user_id,
+    const existingItems = await getGardenItems(db, existing.userId);
+    const collision = checkFootprintCollision(
+      existingItems,
       gridX,
       gridY,
+      existing.footprintWidth,
+      existing.footprintHeight,
       gardenItemId,
     );
-    if (occupied) {
-      throw new GardenTileOccupiedError(gridX, gridY);
+    if (collision) {
+      throw new GardenTileOccupiedError(collision.x, collision.y);
     }
 
     const nextRotation = rotation ?? existing.rotation;
@@ -534,7 +710,7 @@ export async function moveGardenItem(
     );
 
     return {
-      ...mapGardenItem(existing),
+      ...existing,
       gridX,
       gridY,
       rotation: nextRotation,

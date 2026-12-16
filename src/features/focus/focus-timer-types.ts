@@ -1,4 +1,9 @@
-import type { ActiveFocusSession, FocusSession } from '@/types';
+import type {
+  ActiveFocusSession,
+  FocusMode,
+  FocusSession,
+  RewardReceipt,
+} from '@/types';
 
 export type Clock = () => Date;
 
@@ -10,6 +15,7 @@ export type BreakKind = 'short' | 'long';
 
 export interface FocusTimerSnapshot {
   status: 'idle' | 'running' | 'paused';
+  focusMode: FocusMode;
   plannedDurationSeconds: number;
   elapsedSeconds: number;
   remainingSeconds: number;
@@ -36,9 +42,11 @@ export interface BreakTimerSnapshot {
 
 export interface StartFocusSessionInput {
   durationMinutes: number;
+  focusMode?: FocusMode;
   categoryId: string | null;
   plantCatalogId: string | null;
   title?: string | null;
+  sessionNote?: string | null;
   userId?: string;
 }
 
@@ -46,12 +54,14 @@ export interface ReconcileResult {
   action: 'none' | 'restored' | 'completed';
   activeSession: ActiveFocusSession | null;
   completedSession: FocusSession | null;
+  rewardReceipt: RewardReceipt | null;
 }
 
 export interface SessionActionResult {
   outcome: 'started' | 'paused' | 'resumed' | 'completed' | 'cancelled';
   session: FocusSession;
   activeSession: ActiveFocusSession | null;
+  rewardReceipt?: RewardReceipt | null;
 }
 
 export class InvalidFocusDurationError extends Error {
@@ -78,7 +88,9 @@ export class InvalidSessionTransitionError extends Error {
   readonly toStatus: string;
 
   constructor(fromStatus: string, toStatus: string) {
-    super(`Invalid focus session transition from "${fromStatus}" to "${toStatus}".`);
+    super(
+      `Invalid focus session transition from "${fromStatus}" to "${toStatus}".`,
+    );
     this.name = 'InvalidSessionTransitionError';
     this.fromStatus = fromStatus;
     this.toStatus = toStatus;

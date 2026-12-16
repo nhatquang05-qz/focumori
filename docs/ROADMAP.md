@@ -13,10 +13,9 @@
 
 ## Phase 2: Focus Engine
 
-- Local SQLite persistence setup and migration runner.
-- Focus timer engine with timestamp-based background resilience.
-- Session presets, custom durations, seed selection, and session completion/abandonment flows.
-- Local completion notifications and optional haptic/audio cues.
+- **Phase 2.1 — Focus Timer Engine (Completed):** Timestamp-driven countdown, serialized SQLite lifecycle controller, pause/resume/cancel/complete transitions, startup & foreground reconciliation, visual 4-stage plant growth, frame-based Mori animation, transient short/long breaks, and cross-tab active banner.
+- **Phase 2.2 — Notifications, Audio & Haptics:** Local completion notifications, subtle audio/haptic cues wired to persisted settings, and optional keep-awake.
+- **Phase 2.3 — Focus Rewards & Plant Progression:** Atomic Leaf/Dew/EXP reward granting with idempotency keys (`reward_status: 'pending' -> 'granted'`) and starter plant ownership awarding.
 
 ## Phase 3: Garden Engine
 

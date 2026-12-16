@@ -2,6 +2,22 @@
 
 All notable changes to Focumori are documented in this file.
 
+## [0.1.0] — Phase 2.1: Focus Timer Engine
+
+### Added
+- Timestamp-driven focus timer calculator (`src/features/focus/focus-timer-calculator.ts`), typed lifecycle errors (`src/features/focus/focus-timer-types.ts`), and serialized session controller (`src/features/focus/focus-session-controller.ts`).
+- Local UI countdown & `AppState` reconciliation hook (`src/features/focus/use-focus-timer.ts`), frame-based `MoriAnimator` (background-safe and reduced-motion-aware), `FocusSessionSummary` modal, and cross-tab `ActiveSessionBanner`.
+- SQLite date-range (`getFocusSessionsSince`) and aggregate (`getCompletedFocusSummary`) queries in `src/database/repositories/focus-repository.ts`.
+- Comprehensive Phase 2.1 automated test suite (`tests/phase21-focus-timer-engine.test.ts`) with deterministic controllable clocks.
+- `docs/FOCUS_TIMER_ENGINE.md` technical specification.
+
+### Changed
+- Hardened `createFocusSession` and `updateFocusSessionState` to prevent active session replacement, invalid transitions, terminal resurrection, and stale-ID mutations.
+- Extended `useFocusStore` with SQLite-first lifecycle actions (`startSession`, `pauseSession`, `resumeSession`, `cancelSession`, `reconcileActiveSession`), transient short/long break timers, and recoverable operation errors.
+- Updated `app-bootstrap.ts` to reconcile persisted active/expired focus sessions on startup before hydrating stores.
+- Upgraded `TimerRing` with accurate 0–100% radial progress arc and preloaded 4-stage selected plant stack.
+- Updated `FocusScreenView` to run live sessions, lock configuration while active, confirm cancellation via `ModalSheet`, show completion summary with break options, and added EN/VI localization keys.
+
 ## [0.1.0] — Phase 1.4: Navigation & Main Screens
 
 ### Added

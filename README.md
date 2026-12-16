@@ -74,11 +74,12 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DATABASE_SCHEMA.md](d
 
 ## Current Project Status
 
-- **Current Phase:** Phase 1.4 — Navigation & Main Screens (`v0.1.0`)
-- **Status:** Complete navigation shell (5 tabs + onboarding + secondary routes), Cozy Botanical Fantasy design system, EN/VI localization, functional persisted Settings, and offline SQLite/Zustand foundation are in place. Ready for Phase 2 (Focus Engine).
+- **Current Phase:** Phase 2.1 — Focus Timer Engine (`v0.1.0`)
+- **Status:** Timestamp-driven Focus Timer Engine, serialized SQLite lifecycle controller, startup & foreground reconciliation, upgraded radial `TimerRing`, frame-based `MoriAnimator`, completion summary, transient break timers, and active-session navigation banner are implemented and tested. Ready for Phase 2.2 (Notifications, Audio & Haptics).
 
 For detailed progress, decisions, and upcoming milestones, see:
 - [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md)
+- [docs/FOCUS_TIMER_ENGINE.md](docs/FOCUS_TIMER_ENGINE.md)
 - [docs/NAVIGATION.md](docs/NAVIGATION.md)
 - [docs/UI_SCREEN_SPEC.md](docs/UI_SCREEN_SPEC.md)
 - [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md)

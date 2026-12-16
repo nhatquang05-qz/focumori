@@ -65,7 +65,7 @@ focumori/
   - `useUserStore`: Hydrated `UserProfile` and profile updates.
   - `useWalletStore`: Hydrated `Wallet`, recent transactions, and atomic credit/debit/reward actions.
   - `useSettingsStore`: Hydrated `UserSettings` and preference updates.
-  - `useFocusStore`: Focus categories, recent sessions, session count, and `activeSession` recovery cache.
+  - `useFocusStore`: Focus categories, 35-day session history, SQLite `completedSummary` aggregates, `activeSession` recovery cache, SQLite-first timer lifecycle actions, and transient break timer state. See [docs/FOCUS_TIMER_ENGINE.md](FOCUS_TIMER_ENGINE.md).
   - `useGardenStore`: Plant catalog, user plants, and placed garden items.
   - `useInventoryStore`: User inventory quantities.
 - **Persistence Rule:** Mutations write atomically to SQLite first and update Zustand state upon commit. Components subscribe to granular selectors to avoid unnecessary global rerenders.

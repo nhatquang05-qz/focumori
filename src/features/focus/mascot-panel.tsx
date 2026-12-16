@@ -1,18 +1,22 @@
-import { Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui';
 import { useAppTheme } from '@/theme';
 
+import { MoriAnimator, type MoriAnimationMode } from './mori-animator';
+
 export interface MascotPanelProps {
   greeting: string;
   hint: string;
-  imageSource: ImageSourcePropType;
+  mode?: MoriAnimationMode;
+  active?: boolean;
 }
 
 export function MascotPanel({
   greeting,
   hint,
-  imageSource,
+  mode = 'idle',
+  active = true,
 }: MascotPanelProps) {
   const theme = useAppTheme();
 
@@ -29,11 +33,11 @@ export function MascotPanel({
         },
       ]}
     >
-      <Image
-        source={imageSource}
-        resizeMode="contain"
-        accessibilityIgnoresInvertColors
-        style={styles.mascot}
+      <MoriAnimator
+        mode={mode}
+        size={64}
+        active={active}
+        accessibilityLabel={greeting}
       />
       <View style={styles.textBlock}>
         <Text variant="subheading" numberOfLines={1}>
@@ -53,10 +57,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-  },
-  mascot: {
-    width: 64,
-    height: 64,
   },
   textBlock: {
     flex: 1,

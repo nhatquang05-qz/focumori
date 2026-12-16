@@ -1,3 +1,9 @@
+import {
+  ActiveSessionExistsError,
+  InvalidSessionTransitionError,
+  SessionNotFoundError,
+  StaleSessionError,
+} from '../../features/focus/focus-timer-types';
 import type {
   ActiveFocusSession,
   DailyGoal,
@@ -70,6 +76,17 @@ interface DailyGoalRow {
   created_at: string;
   updated_at: string;
 }
+
+const ALLOWED_TRANSITIONS: Record<
+  FocusSessionStatus,
+  readonly FocusSessionStatus[]
+> = {
+  idle: ['running', 'cancelled'],
+  running: ['paused', 'completed', 'cancelled'],
+  paused: ['running', 'cancelled'],
+  completed: [],
+  cancelled: [],
+};
 
 function mapCategory(row: FocusCategoryRow): FocusCategory {
   return {
@@ -153,6 +170,17 @@ export async function getFocusCategories(
   return rows.map(mapCategory);
 }
 
+export async function getFocusSessionById(
+  db: DatabaseClient,
+  sessionId: string,
+): Promise<FocusSession | null> {
+  const row = await db.getFirstAsync<FocusSessionRow>(
+    'SELECT * FROM focus_sessions WHERE id = ?',
+    sessionId,
+  );
+  return row ? mapSession(row) : null;
+}
+
 export async function getFocusSessions(
   db: DatabaseClient,
   limit: number = 50,
@@ -167,6 +195,64 @@ export async function getFocusSessions(
     limit,
   );
   return rows.map(mapSession);
+}
+
+/**
+ * Loads all focus sessions within a date window without the 50-row UI cache cap,
+ * ensuring statistics remain accurate as history grows.
+ */
+export async function getFocusSessionsSince(
+  db: DatabaseClient,
+  sinceIso: string,
+  userId: string = DEFAULT_USER_ID,
+): Promise<FocusSession[]> {
+  const rows = await db.getAllAsync<FocusSessionRow>(
+    `SELECT * FROM focus_sessions
+     WHERE user_id = ?
+       AND COALESCE(completed_at, started_at) >= ?
+     ORDER BY started_at DESC, rowid DESC`,
+    userId,
+    sinceIso,
+  );
+  return rows.map(mapSession);
+}
+
+export interface CompletedFocusSummary {
+  totalCompletedCount: number;
+  totalCompletedSeconds: number;
+  todayCompletedSeconds: number;
+}
+
+export async function getCompletedFocusSummary(
+  db: DatabaseClient,
+  todayStartIso: string,
+  userId: string = DEFAULT_USER_ID,
+): Promise<CompletedFocusSummary> {
+  const totalRow = await db.getFirstAsync<{
+    count: number;
+    seconds: number | null;
+  }>(
+    `SELECT COUNT(*) AS count, SUM(actual_duration_seconds) AS seconds
+     FROM focus_sessions
+     WHERE user_id = ? AND status = 'completed'`,
+    userId,
+  );
+
+  const todayRow = await db.getFirstAsync<{ seconds: number | null }>(
+    `SELECT SUM(actual_duration_seconds) AS seconds
+     FROM focus_sessions
+     WHERE user_id = ?
+       AND status = 'completed'
+       AND COALESCE(completed_at, started_at) >= ?`,
+    userId,
+    todayStartIso,
+  );
+
+  return {
+    totalCompletedCount: totalRow?.count ?? 0,
+    totalCompletedSeconds: totalRow?.seconds ?? 0,
+    todayCompletedSeconds: todayRow?.seconds ?? 0,
+  };
 }
 
 export async function getFocusSessionCount(
@@ -204,6 +290,10 @@ export interface CreateFocusSessionInput {
   userPlantId?: string | null;
 }
 
+/**
+ * Atomically creates a focus session and inserts the singleton active_focus_session
+ * record if the session is active. Never silently replaces an existing active session.
+ */
 export async function createFocusSession(
   db: DatabaseClient,
   input: CreateFocusSessionInput,
@@ -215,7 +305,7 @@ export async function createFocusSession(
     throw new Error('plannedDurationSeconds must be a positive integer.');
   }
 
-  const timestamp = nowIso();
+  const timestamp = input.startedAt ?? nowIso();
   const startedAt = input.startedAt ?? timestamp;
   const expectedEndAt =
     input.expectedEndAt ??
@@ -228,7 +318,19 @@ export async function createFocusSession(
   const sessionId = input.id ?? createId('fs');
   const userId = input.userId ?? DEFAULT_USER_ID;
 
+  const isActiveStatus =
+    status === 'running' || status === 'paused' || status === 'idle';
+
   return runInTransaction(db, async () => {
+    if (isActiveStatus) {
+      const existingActive = await db.getFirstAsync<{ session_id: string }>(
+        "SELECT session_id FROM active_focus_session WHERE id = 'current'",
+      );
+      if (existingActive) {
+        throw new ActiveSessionExistsError(existingActive.session_id);
+      }
+    }
+
     await db.runAsync(
       `INSERT INTO focus_sessions (
         id, user_id, category_id, title, planned_duration_seconds,
@@ -253,9 +355,9 @@ export async function createFocusSession(
       timestamp,
     );
 
-    if (status === 'running' || status === 'paused' || status === 'idle') {
+    if (isActiveStatus) {
       await db.runAsync(
-        `INSERT OR REPLACE INTO active_focus_session (
+        `INSERT INTO active_focus_session (
           id, session_id, user_id, category_id, title,
           planned_duration_seconds, actual_duration_seconds,
           started_at, expected_end_at, paused_at, status, reward_status,
@@ -305,8 +407,15 @@ export interface UpdateFocusSessionInput {
   completedAt?: string | null;
   pausedAt?: string | null;
   rewardStatus?: RewardStatus;
+  updatedAt?: string;
 }
 
+/**
+ * Atomically transitions an existing focus session while enforcing:
+ * - Terminal sessions ('completed' | 'cancelled') cannot be modified or resurrected.
+ * - Only valid lifecycle transitions are allowed.
+ * - Stale session IDs cannot overwrite the current singleton active_focus_session.
+ */
 export async function updateFocusSessionState(
   db: DatabaseClient,
   sessionId: string,
@@ -318,14 +427,39 @@ export async function updateFocusSessionState(
       sessionId,
     );
     if (!existingRow) {
-      throw new Error(`Focus session "${sessionId}" not found.`);
+      throw new SessionNotFoundError(sessionId);
     }
 
     const existing = mapSession(existingRow);
-    const timestamp = nowIso();
     const nextStatus = patch.status ?? existing.status;
-    const nextActual =
-      patch.actualDurationSeconds ?? existing.actualDurationSeconds;
+
+    if (existing.status === 'completed' || existing.status === 'cancelled') {
+      throw new InvalidSessionTransitionError(existing.status, nextStatus);
+    }
+
+    if (
+      patch.status !== undefined &&
+      patch.status !== existing.status &&
+      !ALLOWED_TRANSITIONS[existing.status].includes(patch.status)
+    ) {
+      throw new InvalidSessionTransitionError(existing.status, patch.status);
+    }
+
+    const activeRow = await db.getFirstAsync<{ session_id: string }>(
+      "SELECT session_id FROM active_focus_session WHERE id = 'current'",
+    );
+    if (!activeRow || activeRow.session_id !== sessionId) {
+      throw new StaleSessionError(sessionId, activeRow?.session_id ?? null);
+    }
+
+    const timestamp = patch.updatedAt ?? nowIso();
+    const clampedActual = Math.max(
+      0,
+      Math.min(
+        existing.plannedDurationSeconds,
+        Math.floor(patch.actualDurationSeconds ?? existing.actualDurationSeconds),
+      ),
+    );
     const nextExpectedEnd = patch.expectedEndAt ?? existing.expectedEndAt;
     const nextRewardStatus = patch.rewardStatus ?? existing.rewardStatus;
     const nextCompletedAt =
@@ -341,7 +475,7 @@ export async function updateFocusSessionState(
            completed_at = ?, reward_status = ?, updated_at = ?
        WHERE id = ?`,
       nextStatus,
-      nextActual,
+      clampedActual,
       nextExpectedEnd,
       nextCompletedAt,
       nextRewardStatus,
@@ -362,33 +496,24 @@ export async function updateFocusSessionState(
             ? timestamp
             : null;
       await db.runAsync(
-        `INSERT OR REPLACE INTO active_focus_session (
-          id, session_id, user_id, category_id, title,
-          planned_duration_seconds, actual_duration_seconds,
-          started_at, expected_end_at, paused_at, status, reward_status,
-          plant_catalog_id, user_plant_id, updated_at
-        ) VALUES ('current', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        existing.id,
-        existing.userId,
-        existing.categoryId,
-        existing.title,
-        existing.plannedDurationSeconds,
-        nextActual,
-        existing.startedAt,
+        `UPDATE active_focus_session
+         SET actual_duration_seconds = ?, expected_end_at = ?, paused_at = ?,
+             status = ?, reward_status = ?, updated_at = ?
+         WHERE id = 'current' AND session_id = ?`,
+        clampedActual,
         nextExpectedEnd,
         pausedAt,
         nextStatus,
         nextRewardStatus,
-        existing.plantCatalogId,
-        existing.userPlantId,
         timestamp,
+        sessionId,
       );
     }
 
     return {
       ...existing,
       status: nextStatus,
-      actualDurationSeconds: nextActual,
+      actualDurationSeconds: clampedActual,
       expectedEndAt: nextExpectedEnd,
       completedAt: nextCompletedAt,
       rewardStatus: nextRewardStatus,

@@ -1,9 +1,9 @@
 import {
-  getActiveFocusSession,
+  getCompletedFocusSummary,
   getDatabase,
   getFocusCategories,
   getFocusSessionCount,
-  getFocusSessions,
+  getFocusSessionsSince,
   getGardenItems,
   getInventory,
   getPlantCatalog,
@@ -14,6 +14,8 @@ import {
   getWalletTransactions,
   initializeDatabase,
 } from '../database';
+import { reconcileActiveFocusSession } from '../features/focus/focus-session-controller';
+import { systemClock, type Clock } from '../features/focus/focus-timer-types';
 import {
   useAppStore,
   useFocusStore,
@@ -46,8 +48,25 @@ export function resolveInitialRoute(
   return onboardingCompleted ? '/(tabs)/focus' : '/onboarding';
 }
 
-async function hydrateAllStoresFromDatabase(): Promise<void> {
+async function hydrateAllStoresFromDatabase(
+  clock: Clock = systemClock,
+): Promise<void> {
   const db = getDatabase();
+  const now = clock();
+
+  // Reconcile any persisted active or expired focus session exactly once first.
+  const reconciled = await reconcileActiveFocusSession(clock, db);
+
+  const historySince = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() - 35,
+  ).toISOString();
+  const todayStart = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+  ).toISOString();
 
   const [
     profile,
@@ -56,8 +75,8 @@ async function hydrateAllStoresFromDatabase(): Promise<void> {
     recentTransactions,
     categories,
     sessions,
-    activeSession,
     sessionCount,
+    completedSummary,
     plantCatalog,
     userPlants,
     gardenItems,
@@ -68,9 +87,9 @@ async function hydrateAllStoresFromDatabase(): Promise<void> {
     getWallet(db),
     getWalletTransactions(db, 20),
     getFocusCategories(db),
-    getFocusSessions(db, 50),
-    getActiveFocusSession(db),
+    getFocusSessionsSince(db, historySince),
     getFocusSessionCount(db),
+    getCompletedFocusSummary(db, todayStart),
     getPlantCatalog(db),
     getUserPlants(db),
     getGardenItems(db),
@@ -83,8 +102,10 @@ async function hydrateAllStoresFromDatabase(): Promise<void> {
   useFocusStore.getState().hydrateFocus({
     categories,
     sessions,
-    activeSession,
+    activeSession: reconciled.activeSession,
     sessionCount,
+    completedSummary,
+    lastCompletedSession: reconciled.completedSession,
   });
   useGardenStore.getState().hydrateGarden({
     plantCatalog,
@@ -96,15 +117,16 @@ async function hydrateAllStoresFromDatabase(): Promise<void> {
 
 /**
  * Executes the full offline application startup sequence:
- * 1. Initialize SQLite
- * 2. Apply pending migrations
- * 3. Seed missing default data
- * 4. Load user profile, settings, wallet, and domain data
- * 5. Hydrate Zustand stores
- * 6. Read onboarding preference
- * 7. Mark application as ready
+ * 1. Initialize SQLite & apply pending migrations & seed defaults
+ * 2. Reconcile persisted active focus session (restoring or completing once)
+ * 3. Load user profile, settings, wallet, focus, garden, and inventory data
+ * 4. Hydrate Zustand stores
+ * 5. Read onboarding preference
+ * 6. Mark application as ready
  */
-export async function bootstrapApplication(): Promise<boolean> {
+export async function bootstrapApplication(
+  clock: Clock = systemClock,
+): Promise<boolean> {
   if (bootstrapPromise) {
     return bootstrapPromise;
   }
@@ -115,7 +137,7 @@ export async function bootstrapApplication(): Promise<boolean> {
   bootstrapPromise = (async () => {
     try {
       const { schemaVersion } = await initializeDatabase();
-      await hydrateAllStoresFromDatabase();
+      await hydrateAllStoresFromDatabase(clock);
       const onboardingCompleted = await getOnboardingCompleted();
       useAppStore.getState().setReady(schemaVersion, onboardingCompleted);
       return true;
@@ -142,8 +164,10 @@ export async function completeOnboarding(): Promise<void> {
 /**
  * Reloads authoritative data from SQLite and re-hydrates all Zustand stores.
  */
-export async function reloadPersistedData(): Promise<void> {
-  await hydrateAllStoresFromDatabase();
+export async function reloadPersistedData(
+  clock: Clock = systemClock,
+): Promise<void> {
+  await hydrateAllStoresFromDatabase(clock);
 }
 
 /**

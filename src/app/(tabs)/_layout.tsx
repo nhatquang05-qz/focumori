@@ -1,8 +1,10 @@
 import { Tabs } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { focumoriAssets } from '@/assets/focumori';
 import { BottomTabItem } from '@/components/navigation/bottom-tab-item';
+import { ActiveSessionBanner } from '@/features/focus/active-session-banner';
 import { useTranslation } from '@/locales';
 import { useAppTheme } from '@/theme';
 
@@ -14,7 +16,9 @@ export default function TabsLayout() {
   const bottomPadding = Math.max(insets.bottom, 8);
 
   return (
-    <Tabs
+    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <ActiveSessionBanner />
+      <Tabs
       screenOptions={{
         headerShown: false,
         lazy: true,
@@ -104,5 +108,12 @@ export default function TabsLayout() {
         }}
       />
     </Tabs>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+});

@@ -272,6 +272,12 @@ describe('Focumori Phase 0.2 — Database & State Foundation', () => {
 
     await transitionFocusSession(
       created.id,
+      { status: 'running', actualDurationSeconds: 600 },
+      db,
+    );
+
+    await transitionFocusSession(
+      created.id,
       {
         status: 'completed',
         actualDurationSeconds: 1500,

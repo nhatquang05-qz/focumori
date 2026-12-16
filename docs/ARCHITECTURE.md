@@ -12,53 +12,69 @@
 ```text
 focumori/
 ├── assets/                   # Static media: icons, images, fonts, audio
-├── docs/                     # Product, architecture, roadmap, and status docs
+├── docs/                     # Product, architecture, schema, roadmap, and status docs
 ├── src/
 │   ├── app/                  # Expo Router routes & layouts (thin screen entrypoints)
-│   ├── components/           # Shared, domain-agnostic UI primitives
+│   ├── components/           # Shared, domain-agnostic UI primitives & dev diagnostics
 │   ├── constants/            # App metadata and static configuration
-│   ├── database/             # Local database client, schema, and migrations (planned)
+│   ├── database/             # SQLite client, migrations, seeders, and repositories
+│   │   ├── migrations/       # Forward-only versioned schema migrations
+│   │   └── repositories/     # Parameterized SQLite repository modules
 │   ├── features/             # Vertical domain slices
 │   │   ├── collection/       # Discovered plants, catalog metadata, unlock states
-│   │   ├── economy/          # Currency ledger, rewards calculation, balances
-│   │   ├── focus/            # Timer state machine, session lifecycle, presets
-│   │   ├── garden/           # Garden layout, tile/slot placement, rendering
+│   │   ├── economy/          # Wallet service, atomic ledger mutations, reward guards
+│   │   ├── focus/            # Focus session service & recovery persistence
+│   │   ├── garden/           # Garden placement, plant growth, and inventory services
 │   │   ├── rewards/          # Streaks, achievements, daily bonuses
 │   │   ├── settings/         # User preferences (theme, audio, haptics, notifications)
 │   │   ├── shop/             # Purchasable seeds, plants, and garden decorations
 │   │   └── statistics/       # Aggregated focus history, charts, and summaries
 │   ├── hooks/                # Reusable cross-feature React hooks
-│   ├── locales/              # i18n strings and locale utilities (planned)
-│   ├── services/             # Device/native wrappers (notifications, audio, haptics, ads)
-│   ├── stores/               # Client state stores bridging UI and persistence (planned)
+│   ├── locales/              # Device locale helper and translation keys
+│   ├── services/             # App startup bootstrap, preferences storage, native adapters
+│   ├── stores/               # Modular Zustand stores hydrated from SQLite
 │   ├── theme/                # Color palette, typography, spacing, and theme helpers
 │   ├── types/                # Shared TypeScript interfaces and domain types
 │   └── utils/                # Pure, side-effect-free helper functions
-└── tests/                    # Unit and integration tests
+└── tests/                    # Automated SQLite and store integration tests
 ```
 
 ## 3. Feature Boundaries
 
-- **`src/app/`** holds Expo Router routes and navigation layouts only. Routes should stay thin and delegate business logic and complex UI to `src/features/*`.
-- **`src/features/<domain>/`** owns its domain models, pure logic, hooks, and feature-specific components. Cross-feature communication should occur through well-defined public exports, shared stores, or database repositories rather than reaching into another feature's internal files.
-- **`src/components/`** contains only reusable UI primitives with no business-domain coupling.
-- **`src/services/`** encapsulates native/platform side effects (notifications, haptics, sound playback, future AdMob SDK) behind narrow interfaces so features remain testable and offline-safe.
-- **`src/database/`** owns local schema definitions, versioned migrations, and repository access so persistence details stay decoupled from UI components.
+- **`src/app/`** holds Expo Router routes and navigation layouts only. Routes stay thin and delegate business logic to `src/features/*` and `src/services/*`.
+- **`src/features/<domain>/`** owns its domain services, rules, hooks, and feature-specific components. Cross-feature communication occurs through public service exports, shared stores, or database repositories.
+- **`src/components/`** contains reusable UI primitives with no business-domain coupling.
+- **`src/database/`** owns connection management (`focumori.db`), migrations, idempotent seed data, and parameterized SQLite repositories.
+- **`src/stores/`** holds modular Zustand runtime caches hydrated from SQLite.
+- **`src/services/`** orchestrates cross-cutting startup (`app-bootstrap.ts`), lightweight UI preferences (`preferences-storage.ts`), and future native integrations.
 
-## 4. Planned Data Persistence
+## 4. Data Persistence (Implemented in Phase 0.2)
 
-- **Primary Store (Planned — Phase 2/3):** `expo-sqlite` for structured, transactional, offline-first local storage of:
-  - Focus sessions, durations, tags, and completion status.
-  - Garden plots, placed plants, and decoration coordinates.
-  - Inventory, unlocked catalog items, currency ledger, and streak/achievement records.
-- **Lightweight Preferences (Planned):** Key-value storage (e.g., `expo-sqlite/kv-store` or SQLite settings table) for theme preference, audio/haptic settings, and onboarding flags.
-- **Schema Evolution:** Forward-only numbered migrations executed on app startup with strict TypeScript data mappers.
+- **Authoritative Store:** `expo-sqlite` (`focumori.db`) using asynchronous APIs with `PRAGMA foreign_keys = ON`, explicit `CHECK` and `UNIQUE` constraints, and atomic transactions.
+- **Schema & Migrations:** Forward-only versioned migrations tracked in `schema_migrations`, preserving existing data across app updates. See [docs/DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) for the complete table reference.
+- **Idempotent Seeding:** Default gardener profile, settings, starter wallet (`100 Leaf`, `0 Dew`), 5 localized focus categories, and 3 preliminary plant definitions are inserted via `INSERT OR IGNORE` so restarts never duplicate rows or overwrite user edits.
+- **Non-Authoritative Preferences:** `@react-native-async-storage/async-storage` (`src/services/preferences-storage.ts`) is reserved strictly for lightweight UI preferences and never duplicates authoritative gameplay or economy data.
 
-## 5. Planned State Management
+## 5. State Management (Implemented in Phase 0.2)
 
-- **Client/UI State:** Lightweight store architecture in `src/stores/` (e.g., Zustand or React Context + reducers, decided when Focus Engine begins) for active timer state, garden editor selection, and hydrated user balances.
-- **Persistence Boundary:** Stores coordinate with `src/database/` repositories so state changes are durably committed offline and survive app restarts or backgrounding.
-- **Timer Resilience:** Active focus sessions will persist start timestamps and target end timestamps rather than relying solely on in-memory JS intervals, guaranteeing accuracy when Android backgrounds or suspends the app.
+- **Modular Zustand Stores:**
+  - `useAppStore`: Startup lifecycle (`idle | initializing | ready | error`), DB readiness, schema version, and recoverable error message.
+  - `useUserStore`: Hydrated `UserProfile` and profile updates.
+  - `useWalletStore`: Hydrated `Wallet`, recent transactions, and atomic credit/debit/reward actions.
+  - `useSettingsStore`: Hydrated `UserSettings` and preference updates.
+  - `useFocusStore`: Focus categories, recent sessions, session count, and `activeSession` recovery cache.
+  - `useGardenStore`: Plant catalog, user plants, and placed garden items.
+  - `useInventoryStore`: User inventory quantities.
+- **Persistence Rule:** Mutations write atomically to SQLite first and update Zustand state upon commit. Components subscribe to granular selectors to avoid unnecessary global rerenders.
+- **Startup Sequence (`src/services/app-bootstrap.ts`):**
+  1. Initialize SQLite (`focumori.db`)
+  2. Apply pending migrations
+  3. Seed missing default data
+  4. Load user profile
+  5. Load user settings
+  6. Load wallet and domain state
+  7. Hydrate Zustand stores
+  8. Mark application as ready
 
 ## 6. Planned Native Integrations
 
@@ -73,5 +89,5 @@ Introduced only in their respective phases via Expo-compatible modules and confi
 
 - **Package Identity:** `com.focumori.app` (configured in `app.json`).
 - **Continuous Native Generation (CNG):** Keep `android/` and `ios/` excluded from version control and generate native projects cleanly via `app.json` and Expo config plugins.
-- **Development Builds:** Once native modules beyond Expo Go are introduced (e.g., SQLite customizations or Google Mobile Ads), use Expo Development Builds (`eas build --profile development` or local `npx expo run:android`).
+- **Expo Go Compatibility:** Phase 0.2 uses only Expo Go-compatible packages (`expo-sqlite`, `zustand`, `@react-native-async-storage/async-storage`).
 - **Release Pipeline (Phase 8):** Build signed Android App Bundles (`.aab`) via EAS Build, validate through Google Play Internal Testing -> Closed Testing -> Production rollout, and keep permissions strictly minimal.

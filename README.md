@@ -9,6 +9,8 @@ Focumori is an offline-first commercial mobile application combining a focus tim
 - **Framework:** React Native (`0.88.2`) + Expo (`~58.1.3`)
 - **Language:** TypeScript (`~6.0.3`, strict mode)
 - **Navigation:** Expo Router (`~58.1.0`)
+- **Local Persistence:** `expo-sqlite` (`focumori.db`) with versioned migrations & repositories
+- **State Management:** `zustand` (7 modular runtime stores) + `@react-native-async-storage/async-storage` (lightweight non-authoritative UI preferences)
 - **Package Manager:** npm
 - **Linting:** ESLint (`eslint-config-expo`)
 - **Primary Target:** Android (portrait orientation), with future iOS support
@@ -32,6 +34,7 @@ npm run ios             # Start and open on iOS simulator
 npm run web             # Start in web browser
 npm run lint            # Run ESLint via Expo CLI
 npm run typecheck       # Run TypeScript type checking (tsc --noEmit)
+npm test                # Run automated SQLite & Zustand integration tests
 npx expo-doctor         # Diagnose Expo SDK and dependency compatibility
 ```
 
@@ -42,39 +45,41 @@ npx expo-doctor         # Diagnose Expo SDK and dependency compatibility
 ```text
 focumori/
 ├── assets/               # Application artwork, icons, fonts, and audio
-├── docs/                 # Product, architecture, roadmap, and status docs
+├── docs/                 # Product, architecture, schema, roadmap, changelog, and status docs
 ├── src/
 │   ├── app/              # Expo Router file-based routes
-│   ├── components/       # Reusable UI components
+│   ├── components/       # Reusable UI components & dev-only diagnostics
 │   ├── constants/        # App-wide constants and metadata
-│   ├── database/         # Planned local persistence layer (SQLite)
+│   ├── database/         # SQLite client (focumori.db), migrations, seeders, repositories
 │   ├── features/         # Domain feature modules
 │   │   ├── collection/   # Plant & decoration catalog
-│   │   ├── economy/      # Currencies & reward balances
-│   │   ├── focus/        # Focus timer & session engine
-│   │   ├── garden/       # Cozy garden grid & placement
+│   │   ├── economy/      # Wallet service, atomic ledger mutations, reward guards
+│   │   ├── focus/        # Focus session service & recovery persistence
+│   │   ├── garden/       # Garden placement, plant growth, and inventory services
 │   │   ├── rewards/      # Achievements, streaks & milestones
 │   │   ├── settings/     # App preferences & audio/notification toggles
 │   │   ├── shop/         # Unlockable plants & decorations
 │   │   └── statistics/   # Focus history & productivity insights
 │   ├── hooks/            # Shared custom React hooks
-│   ├── locales/          # Localization resources
-│   ├── services/         # Platform & native service adapters
-│   ├── stores/           # Client state management
+│   ├── locales/          # Device locale helper & localization keys
+│   ├── services/         # Startup bootstrap, UI preferences, platform adapters
+│   ├── stores/           # 7 modular Zustand stores hydrated from SQLite
 │   ├── theme/            # Color palette & design tokens
 │   ├── types/            # Shared TypeScript domain types
 │   └── utils/            # Pure utility functions
-└── tests/                # Automated test suites
+└── tests/                # Automated SQLite and store integration tests
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for detailed boundaries and technical plans.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) for detailed boundaries, schema definitions, and persistence rules.
 
 ## Current Project Status
 
-- **Current Phase:** Phase 0.1 — Project Foundation (`v0.1.0`)
-- **Status:** Foundation configured, template cleaned, modular directory structure established, temporary welcome screen active, and core documentation created.
+- **Current Phase:** Phase 0.2 — Database & State Management (`v0.1.0`)
+- **Status:** Offline SQLite database (`focumori.db`), migrations, idempotent seeding, domain repositories/services, 7 modular Zustand stores, startup bootstrap with retryable error handling, dev-only diagnostics, and automated integration tests are complete.
 
 For detailed progress, decisions, and upcoming milestones, see:
 - [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md)
+- [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md)
 - [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md)
 - [docs/ROADMAP.md](docs/ROADMAP.md)
+- [docs/CHANGELOG.md](docs/CHANGELOG.md)

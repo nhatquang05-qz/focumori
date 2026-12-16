@@ -1,7 +1,22 @@
-import { ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useColorScheme,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { DevDiagnosticsPanel } from '@/components/dev-diagnostics-panel';
 import { APP_META } from '@/constants/app';
+import { bootstrapApplication } from '@/services/app-bootstrap';
+import {
+  selectAppError,
+  selectAppStatus,
+  useAppStore,
+} from '@/stores';
 import { getThemeColors, type ThemeColors } from '@/theme/palette';
 
 function SproutEmblem({ colors }: { colors: ThemeColors }) {
@@ -44,6 +59,11 @@ function SproutEmblem({ colors }: { colors: ThemeColors }) {
 export default function WelcomeScreen() {
   const colorScheme = useColorScheme();
   const colors = getThemeColors(colorScheme);
+  const appStatus = useAppStore(selectAppStatus);
+  const errorMessage = useAppStore(selectAppError);
+
+  const isLoading = appStatus === 'idle' || appStatus === 'initializing';
+  const isError = appStatus === 'error';
 
   return (
     <SafeAreaView
@@ -68,6 +88,61 @@ export default function WelcomeScreen() {
               {APP_META.subtitle}
             </Text>
           </View>
+
+          {isLoading ? (
+            <View style={styles.statusContainer}>
+              <ActivityIndicator size="small" color={colors.accent} />
+              <Text
+                style={[styles.statusMessage, { color: colors.textSecondary }]}
+              >
+                Preparing your garden...
+              </Text>
+            </View>
+          ) : null}
+
+          {isError ? (
+            <View
+              style={[
+                styles.errorCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.soil,
+                },
+              ]}
+            >
+              <Text style={[styles.errorTitle, { color: colors.textPrimary }]}>
+                Unable to load local garden data
+              </Text>
+              <Text
+                style={[styles.errorDetail, { color: colors.textSecondary }]}
+              >
+                {errorMessage ?? 'An unexpected storage error occurred.'}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  void bootstrapApplication();
+                }}
+                style={({ pressed }) => [
+                  styles.retryButton,
+                  {
+                    backgroundColor: colors.accent,
+                    opacity: pressed ? 0.8 : 1,
+                  },
+                ]}
+              >
+                <Text
+                  style={[styles.retryButtonText, { color: colors.background }]}
+                >
+                  Retry
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
+
+          {__DEV__ && appStatus === 'ready' ? (
+            <DevDiagnosticsPanel colors={colors} />
+          ) : null}
         </View>
 
         <View
@@ -105,7 +180,7 @@ const styles = StyleSheet.create({
     maxWidth: 420,
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 28,
+    gap: 24,
   },
   emblemFrame: {
     width: 132,
@@ -189,6 +264,43 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     textAlign: 'center',
     marginTop: 4,
+  },
+  statusContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 8,
+  },
+  statusMessage: {
+    fontSize: 14,
+  },
+  errorCard: {
+    width: '100%',
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 16,
+    alignItems: 'center',
+    gap: 8,
+  },
+  errorTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  errorDetail: {
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 19,
+  },
+  retryButton: {
+    marginTop: 6,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  retryButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
   },
   versionBadge: {
     paddingHorizontal: 14,

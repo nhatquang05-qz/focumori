@@ -43,7 +43,10 @@ focumori/
 
 - **`src/app/`** holds Expo Router routes and navigation layouts only. Routes stay thin and delegate business logic to `src/features/*` and `src/services/*`.
 - **`src/features/<domain>/`** owns its domain services, rules, hooks, and feature-specific components. Cross-feature communication occurs through public service exports, shared stores, or database repositories.
-- **`src/components/`** contains reusable UI primitives with no business-domain coupling.
+- **`src/components/`** contains reusable, domain-agnostic UI primitives (`src/components/ui/`: `Text`, `Button`, `IconButton`, `Card`, `Screen`, `Chip`, `WalletBadge`, `ProgressBar`, `EmptyState`, `ErrorState`, `ModalSheet`, `Toast`) and DEV-only diagnostics.
+- **`src/theme/`** defines typed semantic light/dark design tokens, spacing, radii, system typography, shadows, focus/rarity/status/currency colors, and `48dp` touch target constants.
+- **`src/locales/`** provides EN/VI translation dictionaries, interpolation, and device-locale fallback.
+- **`assets/focumori/`** holds static prototype artwork referenced exclusively via static `require(...)` entries in `assets/focumori/index.ts`. See [docs/ART_DIRECTION.md](ART_DIRECTION.md) for the final-art replacement backlog.
 - **`src/database/`** owns connection management (`focumori.db`), migrations, idempotent seed data, and parameterized SQLite repositories.
 - **`src/stores/`** holds modular Zustand runtime caches hydrated from SQLite.
 - **`src/services/`** orchestrates cross-cutting startup (`app-bootstrap.ts`), lightweight UI preferences (`preferences-storage.ts`), and future native integrations.

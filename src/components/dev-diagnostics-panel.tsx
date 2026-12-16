@@ -1,6 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 
+import { Button, Card, Text, Toast, WalletBadge } from '@/components/ui';
+import { useTranslation } from '@/locales';
 import { reloadPersistedData } from '@/services/app-bootstrap';
 import {
   selectAppStatus,
@@ -18,13 +21,12 @@ import {
   useUserStore,
   useWalletStore,
 } from '@/stores';
-import type { ThemeColors } from '@/theme/palette';
+import { useAppTheme } from '@/theme';
 
-interface DevDiagnosticsPanelProps {
-  colors: ThemeColors;
-}
+export function DevDiagnosticsPanel() {
+  const theme = useAppTheme();
+  const { t } = useTranslation();
 
-export function DevDiagnosticsPanel({ colors }: DevDiagnosticsPanelProps) {
   const appStatus = useAppStore(selectAppStatus);
   const dbInitialized = useAppStore(selectDbInitialized);
   const schemaVersion = useAppStore(selectSchemaVersion);
@@ -38,7 +40,10 @@ export function DevDiagnosticsPanel({ colors }: DevDiagnosticsPanelProps) {
   const focusSessionCount = useFocusStore(selectFocusSessionCount);
 
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{
+    message: string;
+    tone: 'info' | 'success' | 'error';
+  } | null>(null);
 
   if (!__DEV__) {
     return null;
@@ -50,11 +55,18 @@ export function DevDiagnosticsPanel({ colors }: DevDiagnosticsPanelProps) {
     setFeedback(null);
     try {
       const updated = await addLeaf(10, 'dev_diagnostics_add_leaf');
-      setFeedback(`Added 10 Leaf (balance: ${updated.leafBalance}).`);
+      setFeedback({
+        message: t('diagnostics.addedLeafFeedback', {
+          balance: updated.leafBalance,
+        }),
+        tone: 'success',
+      });
     } catch (error) {
-      setFeedback(
-        error instanceof Error ? error.message : 'Unable to add Leaf.',
-      );
+      setFeedback({
+        message:
+          error instanceof Error ? error.message : t('diagnostics.addLeafError'),
+        tone: 'error',
+      });
     } finally {
       setBusy(false);
     }
@@ -66,11 +78,20 @@ export function DevDiagnosticsPanel({ colors }: DevDiagnosticsPanelProps) {
     setFeedback(null);
     try {
       const updated = await spendLeaf(5, 'dev_diagnostics_spend_leaf');
-      setFeedback(`Spent 5 Leaf (balance: ${updated.leafBalance}).`);
+      setFeedback({
+        message: t('diagnostics.spentLeafFeedback', {
+          balance: updated.leafBalance,
+        }),
+        tone: 'info',
+      });
     } catch (error) {
-      setFeedback(
-        error instanceof Error ? error.message : 'Unable to spend Leaf.',
-      );
+      setFeedback({
+        message:
+          error instanceof Error
+            ? error.message
+            : t('diagnostics.spendLeafError'),
+        tone: 'error',
+      });
     } finally {
       setBusy(false);
     }
@@ -82,132 +103,130 @@ export function DevDiagnosticsPanel({ colors }: DevDiagnosticsPanelProps) {
     setFeedback(null);
     try {
       await reloadPersistedData();
-      setFeedback('Reloaded persisted SQLite data.');
+      setFeedback({
+        message: t('diagnostics.reloadedFeedback'),
+        tone: 'success',
+      });
     } catch (error) {
-      setFeedback(
-        error instanceof Error ? error.message : 'Unable to reload data.',
-      );
+      setFeedback({
+        message:
+          error instanceof Error ? error.message : t('diagnostics.reloadError'),
+        tone: 'error',
+      });
     } finally {
       setBusy(false);
     }
   };
 
   const rows: { label: string; value: string }[] = [
-    { label: 'Database', value: dbInitialized ? 'Initialized' : 'Not Ready' },
-    { label: 'Schema Version', value: `v${schemaVersion}` },
-    { label: 'App Readiness', value: appStatus },
-    { label: 'User Level', value: String(userLevel) },
-    { label: 'User Experience', value: `${userExperience} XP` },
-    { label: 'Leaf Balance', value: String(leafBalance) },
-    { label: 'Dew Balance', value: String(dewBalance) },
-    { label: 'Plant Catalog', value: `${plantCatalogCount} entries` },
-    { label: 'Focus Sessions', value: String(focusSessionCount) },
+    {
+      label: t('diagnostics.database'),
+      value: dbInitialized
+        ? t('diagnostics.databaseInitialized')
+        : t('diagnostics.databaseNotReady'),
+    },
+    { label: t('diagnostics.schemaVersion'), value: `v${schemaVersion}` },
+    { label: t('diagnostics.appReadiness'), value: appStatus },
+    { label: t('diagnostics.userLevel'), value: String(userLevel) },
+    { label: t('diagnostics.userExperience'), value: `${userExperience} XP` },
+    { label: t('diagnostics.leafBalance'), value: String(leafBalance) },
+    { label: t('diagnostics.dewBalance'), value: String(dewBalance) },
+    {
+      label: t('diagnostics.plantCatalog'),
+      value: t('diagnostics.plantCatalogCount', { count: plantCatalogCount }),
+    },
+    {
+      label: t('diagnostics.focusSessions'),
+      value: String(focusSessionCount),
+    },
   ];
 
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: colors.surface,
-          borderColor: colors.border,
-        },
-      ]}
-    >
-      <Text style={[styles.heading, { color: colors.textPrimary }]}>
-        Dev Diagnostics
-      </Text>
+    <Card variant="muted" style={[styles.card, { gap: theme.spacing.sm }]}>
+      <View style={styles.headerRow}>
+        <Text variant="label" color="textPrimary" style={styles.heading}>
+          {t('diagnostics.heading')}
+        </Text>
+        <View style={[styles.badges, { gap: theme.spacing.xs }]}>
+          <WalletBadge currency="leaf" amount={leafBalance} />
+          <WalletBadge currency="dew" amount={dewBalance} />
+        </View>
+      </View>
 
       <View style={styles.rows}>
         {rows.map((row) => (
           <View key={row.label} style={styles.row}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>
+            <Text variant="caption" color="textSecondary">
               {row.label}
             </Text>
-            <Text style={[styles.value, { color: colors.textPrimary }]}>
+            <Text variant="mono" color="textPrimary">
               {row.value}
             </Text>
           </View>
         ))}
       </View>
 
-      <View style={styles.actions}>
-        <Pressable
-          accessibilityRole="button"
+      <View style={[styles.actions, { gap: theme.spacing.xs }]}>
+        <Button
+          label={t('diagnostics.addLeaf')}
+          variant="primary"
           disabled={busy}
           onPress={handleAddLeaf}
-          style={({ pressed }) => [
-            styles.button,
-            {
-              backgroundColor: colors.accent,
-              opacity: busy ? 0.5 : pressed ? 0.8 : 1,
-            },
-          ]}
-        >
-          <Text style={[styles.buttonText, { color: colors.background }]}>
-            +10 Leaf
-          </Text>
-        </Pressable>
-
-        <Pressable
-          accessibilityRole="button"
+          style={styles.actionButton}
+        />
+        <Button
+          label={t('diagnostics.spendLeaf')}
+          variant="secondary"
           disabled={busy}
           onPress={handleSpendLeaf}
-          style={({ pressed }) => [
-            styles.button,
-            {
-              backgroundColor: colors.soil,
-              opacity: busy ? 0.5 : pressed ? 0.8 : 1,
-            },
-          ]}
-        >
-          <Text style={[styles.buttonText, { color: colors.background }]}>
-            -5 Leaf
-          </Text>
-        </Pressable>
-
-        <Pressable
-          accessibilityRole="button"
+          style={styles.actionButton}
+        />
+        <Button
+          label={t('diagnostics.reloadData')}
+          variant="outline"
           disabled={busy}
           onPress={handleReload}
-          style={({ pressed }) => [
-            styles.button,
-            styles.outlineButton,
-            {
-              borderColor: colors.border,
-              opacity: busy ? 0.5 : pressed ? 0.8 : 1,
-            },
-          ]}
-        >
-          <Text style={[styles.buttonText, { color: colors.textPrimary }]}>
-            Reload Data
-          </Text>
-        </Pressable>
+          style={styles.actionButton}
+        />
       </View>
 
+      <Button
+        label={t('diagnostics.openAssetReview')}
+        variant="ghost"
+        fullWidth
+        onPress={() => {
+          router.push('/dev-asset-review');
+        }}
+      />
+
       {feedback ? (
-        <Text style={[styles.feedback, { color: colors.textSecondary }]}>
-          {feedback}
-        </Text>
+        <Toast
+          message={feedback.message}
+          tone={feedback.tone}
+          onDismiss={() => setFeedback(null)}
+        />
       ) : null}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    width: '100%',
     maxWidth: 420,
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
-    gap: 12,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   heading: {
-    fontSize: 14,
-    fontWeight: '700',
-    letterSpacing: 0.4,
     textTransform: 'uppercase',
+  },
+  badges: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   rows: {
     gap: 6,
@@ -217,36 +236,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  label: {
-    fontSize: 13,
-  },
-  value: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
   actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
     marginTop: 4,
   },
-  button: {
+  actionButton: {
     flexGrow: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  outlineButton: {
-    borderWidth: 1,
-    backgroundColor: 'transparent',
-  },
-  buttonText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  feedback: {
-    fontSize: 12,
-    lineHeight: 18,
   },
 });

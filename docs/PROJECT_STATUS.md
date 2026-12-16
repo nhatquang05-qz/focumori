@@ -2,45 +2,54 @@
 
 ## Current Phase
 
-- **Phase:** `0.2 — Database & State Management`
+- **Phase:** `1.1–1.3 — Branding Integration & Design System`
 - **Version:** `0.1.0`
-- **Status:** Complete (ready for Phase 1)
+- **Status:** Prototype Ready (automated checks passing; production visual approval pending)
 
 ## Completed Tasks
 
 ### Phase 0.1 — Project Foundation
-- Inspected existing Expo SDK (`~58.1.3`), React Native (`0.88.2`), Expo Router (`~58.1.0`), and TypeScript (`~6.0.3`) setup.
-- Configured `app.json` (`Focumori`, `com.focumori.app`, `portrait`, `automatic` theme, minimal permissions).
-- Configured ESLint (`eslint-config-expo`), TypeScript strict mode, `.gitignore`, modular folder structure, temporary welcome screen, and core documentation.
+- Configured `app.json` (`Focumori`, `com.focumori.app`, `portrait`, `automatic` theme, minimal permissions), ESLint, TypeScript strict mode, modular folder structure, and core documentation.
 
 ### Phase 0.2 — Database & State Management
-- Installed Expo SDK 58-compatible `expo-sqlite` (`~58.0.19`), `zustand` (`^5.1.0`), and `@react-native-async-storage/async-storage` (`2.2.0`), preserving Expo Go compatibility.
-- Implemented asynchronous SQLite client (`focumori.db`), connection management, transaction helper, foreign key enforcement, versioned migration runner (`001_initial_schema`), and idempotent seeding (`src/database/`).
-- Created 14 tables (`user_profile`, `user_settings`, `wallet`, `wallet_transactions`, `focus_sessions`, `active_focus_session`, `focus_categories`, `daily_goals`, `plant_catalog`, `user_plants`, `garden_items`, `item_catalog`, `inventory`, `schema_migrations`).
-- Implemented typed repositories and domain services for Economy, Focus, and Garden with atomic wallet updates, insufficient balance rejection, duplicate reward idempotency protection, active session recovery persistence, and provisional `6 × 6` garden grid/rotation validation.
-- Implemented 7 modular Zustand stores (`useAppStore`, `useUserStore`, `useWalletStore`, `useSettingsStore`, `useFocusStore`, `useGardenStore`, `useInventoryStore`) and non-authoritative AsyncStorage preference helper.
-- Implemented the 8-step startup bootstrap (`src/services/app-bootstrap.ts`), clean loading state, recoverable retryable error state, and `__DEV__`-only diagnostics panel (`src/components/dev-diagnostics-panel.tsx`).
-- Added automated SQLite + Zustand integration test suite (`tests/phase02-database-state.test.ts`) covering all Phase 0.2 validation scenarios.
-- Created `docs/DATABASE_SCHEMA.md` and `docs/CHANGELOG.md`; updated `docs/ARCHITECTURE.md`, `docs/PROJECT_STATUS.md`, and `README.md`.
+- Installed Expo Go-compatible `expo-sqlite`, `zustand`, and `@react-native-async-storage/async-storage`.
+- Implemented `focumori.db` (14 tables), versioned migrations, idempotent default seeding, Economy/Focus/Garden repositories & services, 7 modular Zustand stores, startup bootstrapper, and 8 automated SQLite integration tests.
+
+### Phase 1.1–1.3 — Branding Integration & Design System
+- Verified `assets/focumori/` and confirmed all 169 static `require(...)` paths in `assets/focumori/index.ts` exist on disk.
+- Visually audited prototype branding assets and configured `app.json` `icon`, `android.adaptiveIcon` (`foregroundImage`, `backgroundImage`, `monochromeImage`), and `expo-splash-screen` (`splash-icon.png`, distinct from `splash-art.png`) while retaining `com.focumori.app`, Expo SDK 58, and existing plugins with zero dependency churn.
+- Established typed semantic theme tokens (`src/theme/tokens.ts`, `src/theme/use-app-theme.ts`) covering light/dark surfaces, accessible contrast, spacing, radii, system typography (Vietnamese-safe), shadows, focus colors, rarity/status tokens, and `48dp` touch targets.
+- Implemented EN/VI localization (`src/locales/en.ts`, `src/locales/vi.ts`, `src/locales/i18n.ts`) with full key parity and interpolation.
+- Built reusable accessible UI component library in `src/components/ui/`: `Text`, `Button`, `IconButton`, `Card`, `Screen`, `Chip`, `WalletBadge`, `ProgressBar`, `EmptyState`, `ErrorState`, `ModalSheet`, and `Toast`.
+- Integrated Focumori horizontal logo on `src/app/index.tsx` with responsive dimensions, `contain` resize mode, safe areas, localized loading/retryable error states, and preserved DEV diagnostics.
+- Created DEV-only asset review route (`src/app/dev-asset-review.tsx`) showing logo, currency icons, mascot idle/focus poses, preloaded 4-frame sequences (stable layout, no CSS stretching, auto-paused in background via `AppState`), starter plants (4 stages), and garden tiles, marked as provisional art.
+- Preserved SQLite schema, seed catalog, reward rules, focus lifecycle, and Zustand boundaries untouched.
+- Added automated Phase 1 asset manifest & EN/VI localization parity tests (`tests/phase1-design-system.test.ts`).
+- Created `docs/ART_DIRECTION.md` with explicit final-art replacement backlog and updated `docs/PROJECT_STATUS.md`, `docs/CHANGELOG.md`, and `docs/ARCHITECTURE.md`.
 
 ## Pending Tasks
 
-- Physical Android device / Expo Go runtime verification.
-- Phase 1: Branding and Design System (final visual identity, icons/splash, complete design tokens, core UI component library, navigation shell).
-- Phase 2+: Focus Engine (timer countdown & notifications), Garden Engine (rendering & placement UI), Progression & Economy UI, Productivity features, Monetization, QA, and Google Play release.
+- Physical Android device / Expo Go manual review of welcome screen, light/dark modes, EN/VI text wrapping, and DEV asset review route.
+- Actual development/release build verification of native Android adaptive icon, monochrome icon, and splash screen safe zones (cannot be verified in Expo Go).
+- Final-art replacement backlog execution (tracked in `docs/ART_DIRECTION.md`).
+- Phase 1.4: Navigation shell and main screen placeholders.
+- Phase 2+: Focus Engine, Garden Engine, Progression & Economy UI, Productivity features, Monetization, QA, and Google Play release.
 
 ## Known Issues
 
-- Physical Android device / emulator runtime testing has not yet been performed; automated validation covers real SQLite integration tests (`npm test`), ESLint (`npm run lint`), TypeScript strict checking (`npx tsc --noEmit`), and Expo health checks (`npx expo-doctor`).
-- Default Expo placeholder icon/splash assets remain until Phase 1 (Branding and Design System).
+- Physical Android device / emulator runtime testing has not yet been performed.
+- Prototype art quality issues documented in `docs/ART_DIRECTION.md`:
+  - `app-icon.png` contains pre-baked rounded corners instead of full-bleed square art.
+  - `android-icon-monochrome.png` is a rough geometric silhouette placeholder.
+  - Several prototype PNGs (`logo.png`, `splash-art.png`) are unoptimized in file size.
+- Native icon and splash screen appearance must be validated in an actual development or release build, not Expo Go.
 
 ## Technical Decisions
 
-- **SQLite as Authoritative Store:** All persistent gameplay, economy, focus, and garden data live in `focumori.db`. Zustand caches runtime slices for UI rendering, and AsyncStorage is strictly limited to non-authoritative UI preferences.
-- **DatabaseClient Interface:** Defined a thin `DatabaseClient` contract structurally matching `expo-sqlite`'s `SQLiteDatabase` async methods so production runs natively on `expo-sqlite` while automated tests run against Node 24's built-in `node:sqlite` engine with zero extra test dependencies.
-- **Idempotency Keys for Rewards:** Enforced unique `idempotency_key` in `wallet_transactions` plus in-transaction verification to guarantee duplicate reward claims are rejected atomically.
-- **Device Locale Fallback:** Resolved default language via `Intl.DateTimeFormat().resolvedOptions().locale` with `'en'` fallback to avoid adding an unnecessary native localization module in Phase 0.2.
+- **Prototype Art Boundary:** Kept the 20 illustrated plant sets purely as static asset references without altering SQLite `plant_catalog` seed data (3 starter plants preserved).
+- **System Fonts for Phase 1:** Deferred custom font bundling until properly licensed font files with verified Vietnamese diacritic support are available.
+- **Zero-Flicker 4-Frame Review:** Preloaded all 4 sequence frames inside a fixed-dimension `StyleSheet.absoluteFillObject` stack toggling `opacity`, paired with `AppState` background pause, avoiding image stretching and background CPU usage.
 
 ## Recommended Next Phase
 
-- **Phase 1 — Branding and Design System:** Define final Focumori brand identity, typography, light/dark design tokens, reusable UI component library, and main navigation shell on top of the verified Phase 0.2 data layer.
+- **Phase 1.4 — Navigation Shell & Main Screen Architecture:** Establish primary bottom tab / stack navigation (Focus, Garden, Collection/Shop, Statistics, Settings) using the Phase 1.1–1.3 design system, EN/VI localization, and hydrated Zustand stores.

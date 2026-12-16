@@ -4,7 +4,7 @@
     "slug": "focumori",
     "version": "0.1.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/focumori/branding/app-icon.png",
     "scheme": "focumori",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -14,9 +14,9 @@
       "package": "com.focumori.app",
       "adaptiveIcon": {
         "backgroundColor": "#F8F5E9",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "foregroundImage": "./assets/focumori/branding/android-icon-foreground.png",
+        "backgroundImage": "./assets/focumori/branding/android-icon-background.png",
+        "monochromeImage": "./assets/focumori/branding/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -30,8 +30,8 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#F8F5E9",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "image": "./assets/focumori/branding/splash-icon.png",
+          "imageWidth": 180
         }
       ],
       "expo-sqlite"

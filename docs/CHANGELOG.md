@@ -2,6 +2,21 @@
 
 All notable changes to Focumori are documented in this file.
 
+## [0.1.0] — Phase 1.1–1.3: Branding Integration & Design System
+
+### Added
+- Typed semantic theme system (`src/theme/tokens.ts`, `src/theme/use-app-theme.ts`) supporting light/dark modes, spacing, radii, system typography, shadows, focus/status/rarity/currency tokens, and `48dp` touch targets.
+- EN/VI localization system (`src/locales/en.ts`, `src/locales/vi.ts`, `src/locales/i18n.ts`) with full key parity and interpolation.
+- Reusable accessible UI component library (`src/components/ui/`): `Text`, `Button`, `IconButton`, `Card`, `Screen`, `Chip`, `WalletBadge`, `ProgressBar`, `EmptyState`, `ErrorState`, `ModalSheet`, and `Toast`.
+- DEV-only prototype asset review route (`src/app/dev-asset-review.tsx`) with preloaded 4-frame mascot sequence viewer (background-safe via `AppState`), starter plant stages, tiles, logo, and currency icons.
+- Automated Phase 1 test suite (`tests/phase1-design-system.test.ts`) verifying all 169 static asset requires in `assets/focumori/index.ts` and EN/VI translation key parity.
+- `docs/ART_DIRECTION.md` documenting prototype asset audit findings and the final-art replacement backlog.
+
+### Changed
+- Updated `app.json` icon, Android adaptive icon (`foregroundImage`, `backgroundImage`, `monochromeImage`), and `expo-splash-screen` (`splash-icon.png`) to prototype assets under `assets/focumori/branding/`.
+- Updated `src/app/index.tsx` to display the responsive Focumori horizontal logo using the new design system, safe areas, localized strings, and retryable error UI.
+- Updated `src/components/dev-diagnostics-panel.tsx` to use reusable UI components, EN/VI localization, `WalletBadge`, and a DEV link to `/dev-asset-review`.
+
 ## [0.1.0] — Phase 0.2: Database & State Management
 
 ### Added

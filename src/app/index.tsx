@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Redirect } from 'expo-router';
 import {
   ActivityIndicator,
@@ -22,6 +23,8 @@ import {
 } from '@/stores';
 import { useAppTheme } from '@/theme';
 
+const MIN_SPLASH_DURATION_MS = 3000;
+
 export default function StartupGateScreen() {
   const theme = useAppTheme();
   const { t } = useTranslation();
@@ -31,25 +34,43 @@ export default function StartupGateScreen() {
   const onboardingCompleted = useAppStore(selectOnboardingCompleted);
   const errorMessage = useAppStore(selectAppError);
 
+  const [minDurationElapsed, setMinDurationElapsed] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setMinDurationElapsed(true);
+    }, MIN_SPLASH_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
   const initialRoute = resolveInitialRoute(appStatus, onboardingCompleted);
-  if (initialRoute) {
+  if (initialRoute && minDurationElapsed) {
     return <Redirect href={initialRoute} />;
   }
 
   const isError = appStatus === 'error';
-  const logoWidth = Math.min(Math.max(Math.round(width * 0.48), 152), 196);
+  const safeWidth = width > 0 ? width : 360;
+  const logoWidth = Math.min(Math.max(Math.round(safeWidth * 0.52), 160), 210);
+  const logoHeight = Math.round(logoWidth / 2);
 
   return (
     <Screen scrollable={false} contentContainerStyle={styles.screenContent}>
-      <View style={[styles.content, { gap: theme.spacing.lg }]}>
-        <Image
-          source={focumoriAssets.branding_logo_horizontal}
-          resizeMode="contain"
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel={t('app.logoAlt')}
-          style={[styles.logo, { width: logoWidth }]}
-        />
+      <View style={[styles.content, { gap: theme.spacing.md }]}>
+        <View
+          style={[
+            styles.logoFrame,
+            { width: logoWidth, height: logoHeight },
+          ]}
+        >
+          <Image
+            source={focumoriAssets.branding_logo_horizontal}
+            resizeMode="contain"
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel={t('app.logoAlt')}
+            style={{ width: logoWidth, height: logoHeight }}
+          />
+        </View>
 
         <View style={[styles.textBlock, { gap: theme.spacing.xxs }]}>
           <Text variant="subheading" color="primary" align="center">
@@ -89,19 +110,22 @@ const styles = StyleSheet.create({
   },
   content: {
     width: '100%',
-    maxWidth: 360,
+    maxWidth: 340,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  logo: {
-    aspectRatio: 2,
+  logoFrame: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
   textBlock: {
     alignItems: 'center',
+    paddingHorizontal: 16,
   },
   loadingRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
+    paddingTop: 12,
   },
 });

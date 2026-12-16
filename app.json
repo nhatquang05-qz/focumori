@@ -31,7 +31,12 @@
         {
           "backgroundColor": "#F8F5E9",
           "image": "./assets/focumori/branding/splash-icon.png",
-          "imageWidth": 180
+          "resizeMode": "contain",
+          "imageWidth": 160,
+          "dark": {
+            "backgroundColor": "#192C3D",
+            "image": "./assets/focumori/branding/splash-icon.png"
+          }
         }
       ],
       "expo-sqlite",

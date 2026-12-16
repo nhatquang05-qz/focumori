@@ -1,56 +1,80 @@
-# Welcome to your Expo app 👋
+# Focumori
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+> **Every minute grows a little world.**
 
-## Get started
+Focumori is an offline-first commercial mobile application combining a focus timer, productivity tools, and cozy garden-building gameplay. Users complete focus sessions to grow plants, earn rewards, unlock decorations, and cultivate their personal gardens.
 
-1. Install dependencies
+## Technology Stack
+
+- **Framework:** React Native (`0.88.2`) + Expo (`~58.1.3`)
+- **Language:** TypeScript (`~6.0.3`, strict mode)
+- **Navigation:** Expo Router (`~58.1.0`)
+- **Package Manager:** npm
+- **Linting:** ESLint (`eslint-config-expo`)
+- **Primary Target:** Android (portrait orientation), with future iOS support
+- **Architecture:** Offline-first, modular feature-based structure (no backend or authentication in MVP)
+
+## Installation
+
+1. Ensure Node.js and npm are installed.
+2. Install project dependencies:
 
    ```bash
    npm install
    ```
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Development Commands
 
 ```bash
-npm run reset-project
+npm start               # Start the Expo development server
+npm run android         # Start and open on Android emulator/device
+npm run ios             # Start and open on iOS simulator
+npm run web             # Start in web browser
+npm run lint            # Run ESLint via Expo CLI
+npm run typecheck       # Run TypeScript type checking (tsc --noEmit)
+npx expo-doctor         # Diagnose Expo SDK and dependency compatibility
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+> Always install Expo-compatible packages using `npx expo install <package>` rather than `npm install <package>`.
 
-### Other setup steps
+## Architecture Overview
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```text
+focumori/
+├── assets/               # Application artwork, icons, fonts, and audio
+├── docs/                 # Product, architecture, roadmap, and status docs
+├── src/
+│   ├── app/              # Expo Router file-based routes
+│   ├── components/       # Reusable UI components
+│   ├── constants/        # App-wide constants and metadata
+│   ├── database/         # Planned local persistence layer (SQLite)
+│   ├── features/         # Domain feature modules
+│   │   ├── collection/   # Plant & decoration catalog
+│   │   ├── economy/      # Currencies & reward balances
+│   │   ├── focus/        # Focus timer & session engine
+│   │   ├── garden/       # Cozy garden grid & placement
+│   │   ├── rewards/      # Achievements, streaks & milestones
+│   │   ├── settings/     # App preferences & audio/notification toggles
+│   │   ├── shop/         # Unlockable plants & decorations
+│   │   └── statistics/   # Focus history & productivity insights
+│   ├── hooks/            # Shared custom React hooks
+│   ├── locales/          # Localization resources
+│   ├── services/         # Platform & native service adapters
+│   ├── stores/           # Client state management
+│   ├── theme/            # Color palette & design tokens
+│   ├── types/            # Shared TypeScript domain types
+│   └── utils/            # Pure utility functions
+└── tests/                # Automated test suites
+```
 
-## Learn more
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for detailed boundaries and technical plans.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Current Project Status
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+- **Current Phase:** Phase 0.1 — Project Foundation (`v0.1.0`)
+- **Status:** Foundation configured, template cleaned, modular directory structure established, temporary welcome screen active, and core documentation created.
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+For detailed progress, decisions, and upcoming milestones, see:
+- [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md)
+- [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md)
+- [docs/ROADMAP.md](docs/ROADMAP.md)

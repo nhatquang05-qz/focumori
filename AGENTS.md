@@ -39,3 +39,17 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Focumori Project Development Rules
+
+- **Expo SDK Compatibility:** Maintain strict compatibility with the installed Expo SDK. Do not arbitrarily upgrade or downgrade dependencies.
+- **TypeScript Strict Mode:** Keep `"strict": true` enabled in `tsconfig.json` and ensure `npm run typecheck` passes with zero errors.
+- **Mobile Performance First:** Prioritize smooth rendering, low memory usage, battery efficiency, and responsive portrait layouts on Android devices.
+- **Minimal Dependencies:** Avoid unnecessary third-party libraries; evaluate Expo built-in modules and React Native primitives first.
+- **Modular Feature Architecture:** Keep domain code isolated inside `src/features/*`, shared UI in `src/components/`, persistence in `src/database/`, and native integrations in `src/services/`.
+- **Offline-First Guarantee:** Preserve full offline functionality for all core features; never break offline usability.
+- **Focus-First Ad Policy:** Never display advertisements during active focus sessions.
+- **Security & Secrets:** Never store API keys, credentials, or secrets in source code.
+- **No Unapproved Backend:** Never introduce backend services, authentication, or paid external APIs without explicit user approval.
+- **Status Tracking:** Update `docs/PROJECT_STATUS.md` after every completed phase.
+- **Phase Discipline:** Do not implement features outside the scope of the current phase.

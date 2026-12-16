@@ -1,0 +1,67 @@
+# Focumori — Development Roadmap
+
+## Phase 0: Foundation
+
+- **Phase 0.1 — Project Foundation (Current):** App configuration (`app.json`), template cleanup, modular directory structure, TypeScript strict mode, ESLint setup, temporary welcome screen with preliminary palette, and core documentation.
+- **Phase 0.2 — Core Tooling & Testing Baseline:** Unit test runner setup, path/formatting conventions, error boundary, and foundational shared utilities.
+
+## Phase 1: Branding and Design System
+
+- Final visual identity, app icon, adaptive icon, and splash screen.
+- Complete design token system (light/dark palettes, typography scale, spacing, elevation, radii).
+- Reusable core UI component library (buttons, cards, sheets, modals, badges, typography primitives).
+- Navigation shell and primary tab/screen architecture.
+
+## Phase 2: Focus Engine
+
+- Local SQLite persistence setup and migration runner.
+- Focus timer engine with timestamp-based background resilience.
+- Session presets, custom durations, seed selection, and session completion/abandonment flows.
+- Local completion notifications and optional haptic/audio cues.
+
+## Phase 3: Garden Engine
+
+- Cozy garden canvas and plot/tile placement architecture.
+- Plant growth stages tied to focus session outcomes.
+- Placing, moving, storing, and inspecting plants and decorations in the garden.
+- Smooth, battery-friendly mobile rendering and interactions.
+
+## Phase 4: Progression and Economy
+
+- Offline currency ledger and reward calculations per completed session.
+- Collection catalog (plants and decorations) with discovery states.
+- Local shop for unlocking new seeds, plants, and garden items.
+- Streaks, milestones, and achievement rewards.
+
+## Phase 5: Productivity Features
+
+- Focus session tags/categories and lightweight session notes.
+- Daily, weekly, and monthly focus statistics and visual summaries.
+- Daily focus goals, gentle reminders, and settings customization.
+- Localization readiness and accessibility polish.
+
+## Phase 6: Monetization
+
+- Google AdMob SDK integration via Expo config plugin and development builds.
+- Opt-in rewarded ads and non-intrusive placements strictly outside active focus sessions.
+- Offline-safe ad fallbacks and consent/privacy compliance (UMP/GDPR where applicable).
+
+## Phase 7: Quality Assurance
+
+- Comprehensive automated unit and integration tests for timer, economy, and persistence.
+- Physical Android device testing across screen sizes, Android versions, dark mode, and background/doze states.
+- Performance profiling (memory, startup time, frame rate, battery usage).
+- Edge-case verification (clock changes, app kills mid-session, low storage).
+
+## Phase 8: Google Play Release
+
+- Store listing assets (screenshots, feature graphic, privacy policy, data safety declarations).
+- Signed Android App Bundle (`.aab`) generation via EAS Build.
+- Google Play Internal Testing, Closed Testing, crash/ANR monitoring, and staged production launch.
+
+## Phase 9: Growth
+
+- Post-launch user feedback iteration and retention improvements.
+- New plant packs, garden biomes, and seasonal collections.
+- iOS release preparation and App Store launch.
+- Evaluation of optional cloud sync and premium cosmetic upgrades.

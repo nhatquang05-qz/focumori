@@ -41,7 +41,7 @@ focumori/
 
 ## 3. Feature Boundaries
 
-- **`src/app/`** holds Expo Router routes and navigation layouts only. Routes stay thin and delegate business logic to `src/features/*` and `src/services/*`.
+- **`src/app/`** holds thin Expo Router routes and layouts (`_layout.tsx`, `index.tsx`, `onboarding.tsx`, `(tabs)/*`, `shop.tsx`, `rewards.tsx`, `achievements.tsx`, `settings.tsx`, `plant/[id].tsx`, `dev-asset-review.tsx`). See [docs/NAVIGATION.md](NAVIGATION.md) and [docs/UI_SCREEN_SPEC.md](UI_SCREEN_SPEC.md).
 - **`src/features/<domain>/`** owns its domain services, rules, hooks, and feature-specific components. Cross-feature communication occurs through public service exports, shared stores, or database repositories.
 - **`src/components/`** contains reusable, domain-agnostic UI primitives (`src/components/ui/`: `Text`, `Button`, `IconButton`, `Card`, `Screen`, `Chip`, `WalletBadge`, `ProgressBar`, `EmptyState`, `ErrorState`, `ModalSheet`, `Toast`) and DEV-only diagnostics.
 - **`src/theme/`** defines typed semantic light/dark design tokens, spacing, radii, system typography, shadows, focus/rarity/status/currency colors, and `48dp` touch target constants.

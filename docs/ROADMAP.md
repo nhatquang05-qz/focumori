@@ -7,10 +7,9 @@
 
 ## Phase 1: Branding and Design System
 
-- Final visual identity, app icon, adaptive icon, and splash screen.
-- Complete design token system (light/dark palettes, typography scale, spacing, elevation, radii).
-- Reusable core UI component library (buttons, cards, sheets, modals, badges, typography primitives).
-- Navigation shell and primary tab/screen architecture.
+- **Phase 1.1–1.3 — Branding Integration & Design System (Completed — Prototype):** Prototype icon/splash integration, semantic light/dark design tokens, EN/VI localization, reusable accessible UI library, and DEV-only asset review.
+- **Phase 1.4 — Navigation & Main Screens (Completed):** Root Stack + 5-tab Expo Router architecture, 3-step onboarding, Focus/Garden/Collection/Statistics/Profile views, functional persisted Settings, and secondary routes.
+- **Final-Art Replacement (Pre-Release Backlog):** Final icons, monochrome silhouette, polished mascot/plant/tile sprites, and licensed Vietnamese-ready typography before Google Play launch.
 
 ## Phase 2: Focus Engine
 

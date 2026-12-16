@@ -22,14 +22,33 @@ import {
   useSettingsStore,
   useUserStore,
   useWalletStore,
+  type AppLifecycleStatus,
 } from '../stores';
+import {
+  getOnboardingCompleted,
+  setOnboardingCompleted as persistOnboardingCompleted,
+} from './preferences-storage';
 
 let bootstrapPromise: Promise<boolean> | null = null;
+
+export type InitialAppRoute = '/onboarding' | '/(tabs)/focus';
+
+/**
+ * Pure routing decision executed once app initialization completes.
+ */
+export function resolveInitialRoute(
+  status: AppLifecycleStatus,
+  onboardingCompleted: boolean,
+): InitialAppRoute | null {
+  if (status !== 'ready') {
+    return null;
+  }
+  return onboardingCompleted ? '/(tabs)/focus' : '/onboarding';
+}
 
 async function hydrateAllStoresFromDatabase(): Promise<void> {
   const db = getDatabase();
 
-  // Steps 4–6: Load authoritative user profile, settings, wallet, and domain data.
   const [
     profile,
     settings,
@@ -58,7 +77,6 @@ async function hydrateAllStoresFromDatabase(): Promise<void> {
     getInventory(db),
   ]);
 
-  // Step 7: Hydrate Zustand stores.
   useUserStore.getState().hydrateProfile(profile);
   useSettingsStore.getState().hydrateSettings(settings);
   useWalletStore.getState().hydrateWallet(wallet, recentTransactions);
@@ -81,11 +99,10 @@ async function hydrateAllStoresFromDatabase(): Promise<void> {
  * 1. Initialize SQLite
  * 2. Apply pending migrations
  * 3. Seed missing default data
- * 4. Load user profile
- * 5. Load user settings
- * 6. Load wallet & domain data
- * 7. Hydrate Zustand stores
- * 8. Mark application as ready
+ * 4. Load user profile, settings, wallet, and domain data
+ * 5. Hydrate Zustand stores
+ * 6. Read onboarding preference
+ * 7. Mark application as ready
  */
 export async function bootstrapApplication(): Promise<boolean> {
   if (bootstrapPromise) {
@@ -99,7 +116,8 @@ export async function bootstrapApplication(): Promise<boolean> {
     try {
       const { schemaVersion } = await initializeDatabase();
       await hydrateAllStoresFromDatabase();
-      useAppStore.getState().setReady(schemaVersion);
+      const onboardingCompleted = await getOnboardingCompleted();
+      useAppStore.getState().setReady(schemaVersion, onboardingCompleted);
       return true;
     } catch (error) {
       const message =
@@ -114,6 +132,11 @@ export async function bootstrapApplication(): Promise<boolean> {
   })();
 
   return bootstrapPromise;
+}
+
+export async function completeOnboarding(): Promise<void> {
+  await persistOnboardingCompleted(true);
+  useAppStore.getState().setOnboardingCompleted(true);
 }
 
 /**

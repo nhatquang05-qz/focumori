@@ -1,3 +1,4 @@
+import { Redirect } from 'expo-router';
 import {
   ActivityIndicator,
   Image,
@@ -7,45 +8,51 @@ import {
 } from 'react-native';
 
 import { focumoriAssets } from '@/assets/focumori';
-import { DevDiagnosticsPanel } from '@/components/dev-diagnostics-panel';
 import { Chip, ErrorState, Screen, Text } from '@/components/ui';
 import { APP_META } from '@/constants/app';
 import { useTranslation } from '@/locales';
-import { bootstrapApplication } from '@/services/app-bootstrap';
-import { selectAppError, selectAppStatus, useAppStore } from '@/stores';
+import {
+  bootstrapApplication,
+  resolveInitialRoute,
+} from '@/services/app-bootstrap';
+import {
+  selectAppError,
+  selectAppStatus,
+  selectOnboardingCompleted,
+  useAppStore,
+} from '@/stores';
 import { useAppTheme } from '@/theme';
 
-export default function WelcomeScreen() {
+export default function StartupGateScreen() {
   const theme = useAppTheme();
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
 
   const appStatus = useAppStore(selectAppStatus);
+  const onboardingCompleted = useAppStore(selectOnboardingCompleted);
   const errorMessage = useAppStore(selectAppError);
 
-  const isLoading = appStatus === 'idle' || appStatus === 'initializing';
-  const isError = appStatus === 'error';
+  const initialRoute = resolveInitialRoute(appStatus, onboardingCompleted);
+  if (initialRoute) {
+    return <Redirect href={initialRoute} />;
+  }
 
-  const logoWidth = Math.min(Math.max(width - theme.spacing.xxl * 2, 200), 320);
+  const isError = appStatus === 'error';
+  const logoWidth = Math.min(Math.max(width - theme.spacing.xxl * 2, 200), 300);
 
   return (
     <Screen contentContainerStyle={styles.scrollContent}>
       <View style={[styles.content, { gap: theme.spacing.lg }]}>
-        <View style={styles.logoContainer}>
-          <Image
-            source={focumoriAssets.branding_logo_horizontal}
-            resizeMode="contain"
-            accessible
-            accessibilityRole="image"
-            accessibilityLabel={t('app.logoAlt')}
-            style={[styles.logo, { width: logoWidth }]}
-          />
-        </View>
+        <Image
+          source={focumoriAssets.branding_logo_horizontal}
+          resizeMode="contain"
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={t('app.logoAlt')}
+          style={[styles.logo, { width: logoWidth }]}
+        />
 
         <View style={[styles.textBlock, { gap: theme.spacing.xs }]}>
-          <Text variant="display" align="center">
-            {t('app.name')}
-          </Text>
           <Text variant="subheading" color="primary" align="center">
             {t('app.slogan')}
           </Text>
@@ -53,15 +60,6 @@ export default function WelcomeScreen() {
             {t('app.subtitle')}
           </Text>
         </View>
-
-        {isLoading ? (
-          <View style={[styles.statusContainer, { gap: theme.spacing.sm }]}>
-            <ActivityIndicator size="small" color={theme.colors.primary} />
-            <Text variant="caption" color="textSecondary">
-              {t('app.preparingGarden')}
-            </Text>
-          </View>
-        ) : null}
 
         {isError ? (
           <ErrorState
@@ -71,17 +69,20 @@ export default function WelcomeScreen() {
               void bootstrapApplication();
             }}
           />
-        ) : null}
-
-        {__DEV__ && appStatus === 'ready' ? <DevDiagnosticsPanel /> : null}
+        ) : (
+          <View style={[styles.loadingRow, { gap: theme.spacing.sm }]}>
+            <ActivityIndicator size="small" color={theme.colors.primary} />
+            <Text variant="caption" color="textSecondary">
+              {t('app.preparingGarden')}
+            </Text>
+          </View>
+        )}
       </View>
 
-      <View style={{ marginTop: theme.spacing.lg }}>
-        <Chip
-          label={t('app.versionLabel', { version: APP_META.version })}
-          tone="neutral"
-        />
-      </View>
+      <Chip
+        label={t('app.versionLabel', { version: APP_META.version })}
+        tone="neutral"
+      />
     </Screen>
   );
 }
@@ -98,17 +99,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  logoContainer: {
-    width: '100%',
-    alignItems: 'center',
-  },
   logo: {
     aspectRatio: 2,
   },
   textBlock: {
     alignItems: 'center',
   },
-  statusContainer: {
+  loadingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 8,

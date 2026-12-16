@@ -27,6 +27,14 @@ function resolveCandidateFile(basePath) {
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier.startsWith('@/assets/')) {
+      const target = path.join(projectRoot, 'assets', specifier.slice('@/assets/'.length));
+      const resolvedUrl = resolveCandidateFile(target);
+      if (resolvedUrl) {
+        return { url: resolvedUrl, shortCircuit: true };
+      }
+    }
+
     if (specifier.startsWith('@/')) {
       const target = path.join(projectRoot, 'src', specifier.slice(2));
       const resolvedUrl = resolveCandidateFile(target);
@@ -48,5 +56,23 @@ registerHooks({
     }
 
     return nextResolve(specifier, context);
+  },
+  load(url, context, nextLoad) {
+    if (url.endsWith('/assets/focumori/index.ts')) {
+      return {
+        format: 'module',
+        source:
+          'export const focumoriAssets = new Proxy({}, { get: () => 1 });',
+        shortCircuit: true,
+      };
+    }
+    if (url.endsWith('.png')) {
+      return {
+        format: 'commonjs',
+        source: 'module.exports = 1;',
+        shortCircuit: true,
+      };
+    }
+    return nextLoad(url, context);
   },
 });

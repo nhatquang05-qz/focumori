@@ -2,6 +2,22 @@
 
 All notable changes to Focumori are documented in this file.
 
+## [0.1.0] — Phase 1.4: Navigation & Main Screens
+
+### Added
+- Expo Router root `Stack` + 5-tab primary navigator (`src/app/(tabs)/_layout.tsx`) for Focus, Garden, Collection, Statistics, and Profile with illustrated icons, localized labels, and safe-area insets.
+- 3-step EN/VI onboarding flow (`src/app/onboarding.tsx`) with `OnboardingSlide` and AsyncStorage `onboarding_completed` persistence.
+- Feature views and components: `FocusScreenView` (`MascotPanel`, `TimerRing`, `DurationSelector`), `GardenScreenView` (`GardenPreview`), `CollectionScreenView` (`PlantCard`, `plant-assets`), `StatisticsScreenView` (`stats-calculator`), `ProfileScreenView`, and functional persisted `SettingsScreenView`.
+- Secondary routes: `src/app/shop.tsx`, `src/app/rewards.tsx`, `src/app/achievements.tsx`, `src/app/settings.tsx`, and `src/app/plant/[id].tsx` with recoverable invalid-ID handling.
+- Additional shared UI components: `AppHeader`, `CurrencyDisplay`, `SectionHeader`, `RarityBadge`, `StatCard`, `SettingsRow`, and `BottomTabItem`.
+- Automated Phase 1.4 test suite (`tests/phase14-navigation-screens.test.ts`).
+- Documentation: `docs/NAVIGATION.md` and `docs/UI_SCREEN_SPEC.md`.
+
+### Changed
+- Updated `src/app/index.tsx`, `src/app/_layout.tsx`, `src/services/app-bootstrap.ts`, and `src/stores/use-app-store.ts` to route initialized users cleanly to `/onboarding` or `/(tabs)/focus` without flicker or redirect loops.
+- Moved DEV-only diagnostics access into the Profile screen's `__DEV__`-gated Development Tools sheet so production screens never expose database diagnostics.
+- Expanded EN and VI translation dictionaries with complete key parity across all Phase 1.4 screens.
+
 ## [0.1.0] — Phase 1.1–1.3: Branding Integration & Design System
 
 ### Added

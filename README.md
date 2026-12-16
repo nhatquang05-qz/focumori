@@ -74,11 +74,14 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DATABASE_SCHEMA.md](d
 
 ## Current Project Status
 
-- **Current Phase:** Phase 0.2 — Database & State Management (`v0.1.0`)
-- **Status:** Offline SQLite database (`focumori.db`), migrations, idempotent seeding, domain repositories/services, 7 modular Zustand stores, startup bootstrap with retryable error handling, dev-only diagnostics, and automated integration tests are complete.
+- **Current Phase:** Phase 1.4 — Navigation & Main Screens (`v0.1.0`)
+- **Status:** Complete navigation shell (5 tabs + onboarding + secondary routes), Cozy Botanical Fantasy design system, EN/VI localization, functional persisted Settings, and offline SQLite/Zustand foundation are in place. Ready for Phase 2 (Focus Engine).
 
 For detailed progress, decisions, and upcoming milestones, see:
 - [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md)
+- [docs/NAVIGATION.md](docs/NAVIGATION.md)
+- [docs/UI_SCREEN_SPEC.md](docs/UI_SCREEN_SPEC.md)
+- [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md)
 - [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md)
 - [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md)
 - [docs/ROADMAP.md](docs/ROADMAP.md)

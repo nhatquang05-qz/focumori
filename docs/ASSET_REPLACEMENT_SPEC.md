@@ -57,3 +57,26 @@
 2. Confirm no cropped neighboring sprites or stray pixels in transparent margins.
 3. Optimize PNGs losslessly (`pngquant` / `oxipng`) so total bundle assets stay lean for Android APK/AAB size.
 4. Verify launcher icon, monochrome icon, and splash icon in a real Android development/preview build.
+
+
+## Phase 3.5C Selective Integration Audit (`Focumori_Artwork_V2_Approved_Style`)
+
+- **Branding Lock Verified (SHA-256 unchanged before/after):**
+  - `assets/focumori/branding/logo-horizontal.png`: `E8289A9257968863DD0D7D4EF84ED5CC1C65F10E3B37208E75930EFFCFFFCFE9`
+  - `assets/focumori/branding/logo.png`: `7CC57F369252B434C947FFC0801879E6A616AB936C08BF91D3E77099EF2856D3`
+  - `assets/focumori/branding/app-icon.png`: `D7EBBD1FE2FCC762D94CC73D6C0CF2BDA4318B64245147A0EF2EC201FF94082D`
+  - `assets/focumori/branding/splash-icon.png`: `48938A307424A1DA1FCAD3C848C3CACB736CF8A121FB296CB4137D11D5AF246E`
+  - All 9 files in `assets/focumori/branding/` remained byte-for-byte untouched.
+- **Accepted & Integrated (52 files):**
+  - 11 Mori static poses (`mascot/idle`, `welcome`, `focus`, `growing`, `success`, `break`, `sleep`, `reward`, `sad`, `celebrate`, `portrait`; native crops `82×94`–`249×304`, normalized `384×384`, anchor `[0.5, 0.88]`).
+  - 4 Mori walk frames (`mascot/animations/walk/01..04.png`; native crops `81×117`–`87×117`, normalized `256×256`, anchor `[0.5, 0.88]`).
+  - 17 Garden decorations & environment trees (`cottage`, `greenhouse`, `windmill`, `well`, `bench`, `lantern`, `fence`, `flower-arch`, `fountain`, `wood-crate`, `potted-plant`, `flower-planter`, `grass-planter`, `patio`, `oak`, `sakura`, `pine`; native crops `64×111`–`152×159`, normalized `384×384`, anchor `[0.5, 0.88]`).
+  - 14 UI icons & 6 effects (`garden`, `inventory`, `home`, `stats`, `trophy`, `daily`, `settings`, `leaf`, `dew`, `star`, `seed`, `flower`, `pot`, `collection`, `heart`, `sparkle`, `leaf-swirl`, `growth`, `water-drop`, `coin`; native crops `27×23`–`63×70`, normalized `128×128`).
+- **Skipped / Not Integrated:**
+  - `review-candidates/` (85 files: low-detail plant stage crops & raised-block terrain tiles with side walls).
+  - `rejected-candidates/` (5 files: retained for audit only, never copied to runtime).
+- **Unresolved Visual Backlog:**
+  - 12 legacy animation frames (`read/01..04`, `water/01..04`, `celebrate/01..04`) were not regenerated; `MoriAnimator` uses crisp static V2 poses (`mascot_focus`, `mascot_celebrate`) until clean sequences are supplied.
+  - 80 plant growth stage sprites (20 species × 4 stages) remain prototype-grade pending true HD replacement.
+  - `ui/icons/collection.png` has clean transparency (corner residue removed) but low native crop detail (`27×23px`).
+  - `app-icon.png` (pre-baked rounded corners) and `android-icon-monochrome.png` remain pending final branding art.

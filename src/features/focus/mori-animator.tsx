@@ -13,24 +13,44 @@ import { focumoriAssets } from '@/assets/focumori';
 
 export type MoriAnimationMode =
   | 'idle'
+  | 'welcome'
   | 'running'
+  | 'growing'
+  | 'success'
   | 'paused'
+  | 'sleep'
+  | 'reward'
+  | 'cancelled'
   | 'completed'
-  | 'cancelled';
+  | 'portrait'
+  | 'walk';
 
-const READ_FRAMES: readonly ImageSourcePropType[] = [
-  focumoriAssets.mascot_animations_read_01,
-  focumoriAssets.mascot_animations_read_02,
-  focumoriAssets.mascot_animations_read_03,
-  focumoriAssets.mascot_animations_read_04,
+/**
+ * Approved V2 4-frame walk sequence (normalized 256×256 canvas, anchor 0.5, 0.88).
+ * Note: Legacy read/water/celebrate sequences were not regenerated in Artwork V2
+ * and contain visible halo/blur defects, so those states use approved static poses
+ * until clean replacement sequences are delivered.
+ */
+const WALK_FRAMES: readonly ImageSourcePropType[] = [
+  focumoriAssets.mascot_animations_walk_01,
+  focumoriAssets.mascot_animations_walk_02,
+  focumoriAssets.mascot_animations_walk_03,
+  focumoriAssets.mascot_animations_walk_04,
 ];
 
-const CELEBRATE_FRAMES: readonly ImageSourcePropType[] = [
-  focumoriAssets.mascot_animations_celebrate_01,
-  focumoriAssets.mascot_animations_celebrate_02,
-  focumoriAssets.mascot_animations_celebrate_03,
-  focumoriAssets.mascot_animations_celebrate_04,
-];
+const STATIC_POSE_MAP: Record<Exclude<MoriAnimationMode, 'walk'>, ImageSourcePropType> = {
+  idle: focumoriAssets.mascot_idle,
+  welcome: focumoriAssets.mascot_welcome,
+  running: focumoriAssets.mascot_focus,
+  growing: focumoriAssets.mascot_growing,
+  success: focumoriAssets.mascot_success,
+  paused: focumoriAssets.mascot_break,
+  sleep: focumoriAssets.mascot_sleep,
+  reward: focumoriAssets.mascot_reward,
+  cancelled: focumoriAssets.mascot_sad,
+  completed: focumoriAssets.mascot_celebrate,
+  portrait: focumoriAssets.mascot_portrait,
+};
 
 export interface MoriAnimatorProps {
   mode: MoriAnimationMode;
@@ -40,9 +60,11 @@ export interface MoriAnimatorProps {
 }
 
 /**
- * Frame-based Mori mascot animator.
- * - Uses preloaded opacity stacks for zero-flicker, zero-stretch animation.
- * - Automatically pauses when backgrounded or when reduced motion is enabled.
+ * Frame-based Mori mascot renderer.
+ * - Uses preloaded opacity stacks for zero-flicker, zero-stretch walk animation.
+ * - Uses crisp approved static V2 poses for focus/celebrate/idle/break/sad states
+ *   rather than displaying defective legacy animation frames.
+ * - Automatically pauses frame cycling when backgrounded or when reduced motion is enabled.
  */
 export function MoriAnimator({
   mode,
@@ -86,11 +108,7 @@ export function MoriAnimator({
   }, []);
 
   const frames: readonly ImageSourcePropType[] | null =
-    mode === 'running'
-      ? READ_FRAMES
-      : mode === 'completed'
-        ? CELEBRATE_FRAMES
-        : null;
+    mode === 'walk' ? WALK_FRAMES : null;
 
   const shouldAnimate =
     frames !== null && active && isForeground && !reduceMotion;
@@ -100,18 +118,17 @@ export function MoriAnimator({
       return;
     }
 
-    const frameDurationMs = mode === 'completed' ? 280 : 520;
     const interval = setInterval(() => {
       setFrameIndex((prev) => (prev + 1) % frames.length);
-    }, frameDurationMs);
+    }, 260);
 
     return () => {
       clearInterval(interval);
     };
-  }, [shouldAnimate, frames, mode]);
+  }, [shouldAnimate, frames]);
 
-  if (frames) {
-    const activeIdx = reduceMotion ? 0 : frameIndex % frames.length;
+  if (mode === 'walk') {
+    const activeIdx = reduceMotion ? 0 : frameIndex % WALK_FRAMES.length;
     return (
       <View
         accessible
@@ -119,7 +136,7 @@ export function MoriAnimator({
         accessibilityLabel={accessibilityLabel}
         style={[styles.stack, { width: size, height: size }]}
       >
-        {frames.map((source, idx) => (
+        {WALK_FRAMES.map((source, idx) => (
           <Image
             key={`${mode}-${idx}`}
             source={source}
@@ -140,12 +157,7 @@ export function MoriAnimator({
     );
   }
 
-  const staticSource =
-    mode === 'paused'
-      ? focumoriAssets.mascot_break
-      : mode === 'cancelled'
-        ? focumoriAssets.mascot_sad
-        : focumoriAssets.mascot_idle;
+  const staticSource = STATIC_POSE_MAP[mode];
 
   return (
     <Image

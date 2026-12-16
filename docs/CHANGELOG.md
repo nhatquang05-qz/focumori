@@ -2,6 +2,15 @@
 
 All notable changes to Focumori are documented in this file.
 
+## [0.1.0] — Phase 3.5C: Original Artwork Integration & Visual Polish
+
+### Changed
+- Selectively integrated 52 approved Artwork V2 replacement assets (`Focumori_Artwork_V2_Approved_Style/assets/focumori/`) into `assets/focumori/`: 11 Mori static poses, 4 Mori walk frames, 17 garden decorations/trees, 14 UI icons, and 6 effects. Preserved all 9 `assets/focumori/branding/*` files byte-for-byte (SHA-256 verified). Excluded all 85 `review-candidates` and 5 `rejected-candidates`.
+- Updated `MoriAnimator` (`src/features/focus/mori-animator.tsx`) to use crisp approved static V2 poses (`mascot_focus`, `mascot_celebrate`) instead of defective legacy `read`/`celebrate` animation frames, and wired the newly supplied 4-frame V2 `walk` sequence.
+- Calibrated `src/features/garden/garden-render-metadata.ts` against Artwork V2 normalized `384×384` canvases (`anchor [0.5, 0.88]`) for proportional building/prop/plant scaling.
+- Upgraded `IsometricGardenCanvas` to render paths and water (`item-stone-path`, `item-wood-path`, `item-water-tile`) as flat 64:32 isometric SVG terrain overlays instead of raised block sprites, added subtle meadow texture tufts, and upgraded `GardenScreenView` with an icon-labeled toolbar (`Edit`, `Inventory`, `Shop`) and taller viewport.
+- Fixed splash screen logo sizing (`160–210dp` explicit `width`/`height` + `resizeMode: "contain"`) and enforced a 3-second minimum startup splash display.
+
 ## [0.1.0] — Phase 3.5: Complete Visual Overhaul, Garden Redesign & UX Refinement
 
 ### Added

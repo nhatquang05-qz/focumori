@@ -6,7 +6,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Line, Polygon } from 'react-native-svg';
+import Svg, { Ellipse, Line, Polygon } from 'react-native-svg';
 
 import {
   getGardenItemImage,
@@ -52,14 +52,25 @@ export interface IsometricGardenCanvasProps {
   resetSignal: number;
 }
 
-const DEFAULT_VIEWPORT_HEIGHT = 400;
+const DEFAULT_VIEWPORT_HEIGHT = 420;
+
+function isFlatTerrainOverlay(itemKind: 'plant' | 'item', referenceId: string): boolean {
+  return (
+    itemKind === 'item' &&
+    (referenceId === 'item-stone-path' ||
+      referenceId === 'item-water-tile' ||
+      referenceId === 'item-wood-path')
+  );
+}
 
 /**
  * Continuous procedural isometric garden canvas.
- * Renders a unified grass top surface with outer perimeter soil walls only
- * (zero internal soil walls, zero mixed-perspective tile seams), edit-only
- * grid lines, green/red multi-tile footprint previews, and ground-anchored
- * depth-sorted sprites.
+ * - Renders ONE unified grass top surface with outer perimeter soil walls only
+ *   (zero internal soil walls, zero mixed-perspective tile blocks).
+ * - Renders paths and water as flat 64:32 isometric SVG terrain overlays
+ *   rather than raised 3D tile blocks.
+ * - Renders subtle grid lines ONLY in Edit Mode.
+ * - Uses normalized Artwork V2 ground anchors [0.5, 0.88] and proportional sizing.
  */
 export function IsometricGardenCanvas({
   gardenWidth,
@@ -144,6 +155,22 @@ export function IsometricGardenCanvas({
       });
   }, [gardenItems, placementPreview?.ignoreGardenItemId]);
 
+  const flatTerrainItems = useMemo(
+    () =>
+      sortedGardenItems.filter((item) =>
+        isFlatTerrainOverlay(item.itemKind, item.referenceId),
+      ),
+    [sortedGardenItems],
+  );
+
+  const standingSpriteItems = useMemo(
+    () =>
+      sortedGardenItems.filter(
+        (item) => !isFlatTerrainOverlay(item.itemKind, item.referenceId),
+      ),
+    [sortedGardenItems],
+  );
+
   const handleCanvasTap = (screenX: number, screenY: number) => {
     const tapped = screenPointToGrid(
       screenX,
@@ -166,13 +193,11 @@ export function IsometricGardenCanvas({
       return;
     }
 
-    // When previewing a placement/move, tapping always repositions the preview.
     if (isEditMode && placementPreview) {
       onTapTile(tapped.gridX, tapped.gridY);
       return;
     }
 
-    // Check if an existing placed object occupies the tapped tile (front-most first).
     for (let i = sortedGardenItems.length - 1; i >= 0; i -= 1) {
       const item = sortedGardenItems[i];
       if (
@@ -280,7 +305,6 @@ export function IsometricGardenCanvas({
     ],
   }));
 
-  // Continuous terrain geometry in canvas coordinates.
   const terrainGeometry = useMemo(() => {
     const [top, right, bottom, left] = getFootprintDiamondPoints(
       0,
@@ -341,6 +365,20 @@ export function IsometricGardenCanvas({
       });
     }
 
+    // Soft deterministic meadow texture tufts (subtle organic feel without noise).
+    const tufts: { cx: number; cy: number; rx: number; ry: number }[] = [];
+    for (let gx = 0; gx < gardenWidth; gx += 2) {
+      for (let gy = 0; gy < gardenHeight; gy += 2) {
+        const pt = gridToIso(gx + 0.5, gy + 0.5);
+        tufts.push({
+          cx: originX + pt.x,
+          cy: originY + pt.y,
+          rx: 10,
+          ry: 5,
+        });
+      }
+    }
+
     return {
       grassTopPoints: pointsToSvgPolygon([top, right, bottom, left]),
       leftWallPoints: pointsToSvgPolygon(leftWall),
@@ -348,6 +386,7 @@ export function IsometricGardenCanvas({
       leftLipPoints: pointsToSvgPolygon(leftLip),
       rightLipPoints: pointsToSvgPolygon(rightLip),
       gridLines,
+      tufts,
     };
   }, [gardenWidth, gardenHeight, originX, originY]);
 
@@ -388,23 +427,93 @@ export function IsometricGardenCanvas({
     ? {
         sky: '#182A38',
         grassTop: '#3C6947',
+        grassTuft: 'rgba(168, 195, 160, 0.14)',
         grassStroke: '#50825B',
         leftLip: '#2E5438',
         rightLip: '#274830',
         leftSoil: '#6B4F3B',
         rightSoil: '#553E2E',
         gridLine: 'rgba(248, 245, 233, 0.22)',
+        stoneBase: '#8C887D',
+        stoneHighlight: '#B4B0A4',
+        waterFill: '#3D89A8',
+        waterRipple: '#9AD4E8',
+        woodFill: '#8B6244',
+        woodGrain: '#6A472F',
       }
     : {
         sky: '#E7EFE3',
-        grassTop: '#8FB97E',
+        grassTop: '#92BC7F',
+        grassTuft: 'rgba(248, 245, 233, 0.24)',
         grassStroke: '#6D9A5E',
         leftLip: '#6E9A5D',
         rightLip: '#5B844C',
         leftSoil: '#967259',
         rightSoil: '#7D5C46',
         gridLine: 'rgba(36, 61, 43, 0.22)',
+        stoneBase: '#C8C2B2',
+        stoneHighlight: '#E3DEC8',
+        waterFill: '#67B8D6',
+        waterRipple: '#C9EDF9',
+        woodFill: '#B6895E',
+        woodGrain: '#8D6441',
       };
+
+  const renderFlatTerrainSvg = (
+    key: string,
+    referenceId: string,
+    gridX: number,
+    gridY: number,
+    opacity: number = 1,
+  ) => {
+    const [top, right, bottom, left] = getFootprintDiamondPoints(
+      gridX,
+      gridY,
+      1,
+      1,
+      originX,
+      originY,
+    );
+    const diamond = pointsToSvgPolygon([top, right, bottom, left]);
+
+    if (referenceId === 'item-water-tile') {
+      return (
+        <Polygon
+          key={key}
+          points={diamond}
+          fill={terrainPalette.waterFill}
+          stroke={terrainPalette.waterRipple}
+          strokeWidth={1}
+          opacity={opacity}
+        />
+      );
+    }
+
+    if (referenceId === 'item-wood-path') {
+      return (
+        <Polygon
+          key={key}
+          points={diamond}
+          fill={terrainPalette.woodFill}
+          stroke={terrainPalette.woodGrain}
+          strokeWidth={1}
+          opacity={opacity}
+        />
+      );
+    }
+
+    // Default: item-stone-path (flat stepping-stone diamond)
+    return (
+      <Polygon
+        key={key}
+        points={diamond}
+        fill={terrainPalette.stoneBase}
+        stroke={terrainPalette.stoneHighlight}
+        strokeWidth={1.2}
+        opacity={opacity}
+      />
+    );
+  };
 
   const renderSprite = (
     key: string,
@@ -422,21 +531,19 @@ export function IsometricGardenCanvas({
       footprintWidth,
       footprintHeight,
     );
-    const frontCenterX = gridX + footprintWidth / 2;
-    const frontCenterY = gridY + footprintHeight / 2;
-    const centerIso = gridToIso(frontCenterX, frontCenterY);
-    const bottomCornerIso = gridToIso(
-      gridX + footprintWidth,
-      gridY + footprintHeight,
+    const centerIso = gridToIso(
+      gridX + footprintWidth / 2,
+      gridY + footprintHeight / 2,
     );
 
     const w = meta.spriteWidth * meta.visualScale;
     const h = meta.spriteHeight * meta.visualScale;
     const left = originX + centerIso.x - w * meta.anchorX;
+    // Align normalized V2 baseline (anchorY = 0.88) cleanly onto footprint ground center.
     const groundY =
-      meta.renderLayer === 'terrain_overlay'
-        ? originY + bottomCornerIso.y
-        : originY + centerIso.y + ISO_TILE_HEIGHT * 0.45;
+      originY +
+      centerIso.y +
+      ISO_TILE_HEIGHT * (footprintWidth > 1 || footprintHeight > 1 ? 0.52 : 0.35);
     const top = groundY - h * meta.anchorY;
 
     const source =
@@ -489,7 +596,7 @@ export function IsometricGardenCanvas({
     >
       <GestureDetector gesture={composedGesture}>
         <Animated.View style={[styles.canvasLayer, animatedCameraStyle]}>
-          {/* Continuous procedural isometric terrain & overlays */}
+          {/* Continuous procedural isometric terrain & flat 64:32 overlays */}
           <Svg
             width={viewportWidth}
             height={viewportHeight}
@@ -512,6 +619,17 @@ export function IsometricGardenCanvas({
               stroke={terrainPalette.grassStroke}
               strokeWidth={1.5}
             />
+            {/* Soft meadow texture tufts */}
+            {terrainGeometry.tufts.map((tuft, idx) => (
+              <Ellipse
+                key={`tuft-${idx}`}
+                cx={tuft.cx}
+                cy={tuft.cy}
+                rx={tuft.rx}
+                ry={tuft.ry}
+                fill={terrainPalette.grassTuft}
+              />
+            ))}
             {/* Subtle grass lip overhang along outer edge */}
             <Polygon
               points={terrainGeometry.leftLipPoints}
@@ -521,6 +639,32 @@ export function IsometricGardenCanvas({
               points={terrainGeometry.rightLipPoints}
               fill={terrainPalette.rightLip}
             />
+
+            {/* Flat 64:32 placed paths and water overlays (never raised blocks) */}
+            {flatTerrainItems.map((item) =>
+              renderFlatTerrainSvg(
+                `flat-${item.id}`,
+                item.referenceId,
+                item.gridX,
+                item.gridY,
+                1,
+              ),
+            )}
+
+            {/* Flat terrain preview when placing/moving a path or water tile */}
+            {placementPreview &&
+            isFlatTerrainOverlay(
+              placementPreview.itemKind,
+              placementPreview.referenceId,
+            )
+              ? renderFlatTerrainSvg(
+                  'flat-preview',
+                  placementPreview.referenceId,
+                  placementPreview.gridX,
+                  placementPreview.gridY,
+                  0.7,
+                )
+              : null}
 
             {/* Subtle logical grid lines — visible ONLY in Edit Mode */}
             {isEditMode
@@ -566,8 +710,8 @@ export function IsometricGardenCanvas({
             ) : null}
           </Svg>
 
-          {/* Depth-sorted placed plants & decorations */}
-          {sortedGardenItems.map((item) =>
+          {/* Depth-sorted placed plants, props & buildings */}
+          {standingSpriteItems.map((item) =>
             renderSprite(
               item.id,
               item.itemKind,
@@ -580,8 +724,12 @@ export function IsometricGardenCanvas({
             ),
           )}
 
-          {/* Translucent ghost preview sprite while positioning */}
-          {placementPreview
+          {/* Translucent ghost preview sprite for standing objects */}
+          {placementPreview &&
+          !isFlatTerrainOverlay(
+            placementPreview.itemKind,
+            placementPreview.referenceId,
+          )
             ? renderSprite(
                 'placement-ghost-preview',
                 placementPreview.itemKind,

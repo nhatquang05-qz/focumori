@@ -2,9 +2,9 @@
 
 ## Current Phase
 
-- **Phase:** `Phase 3.5 — Complete Visual Overhaul, Garden Redesign & UX Refinement`
+- **Phase:** `Phase 3.5C — Original Artwork Integration & Visual Polish`
 - **Version:** `0.1.0`
-- **Status:** UI & Rendering Code Ready (all 34 automated tests, lint, typecheck, expo-doctor, dependency check, and Android JS bundle export passing; physical Android device review and final commercial artwork replacement pending)
+- **Status:** Selective Asset Integration Complete (52 approved V2 assets integrated, original branding SHA-256 locked, all automated checks and Android Hermes bundle export passing; physical Android device review and commercial HD plant/animation/icon sign-off pending)
 
 ## Completed Milestones
 

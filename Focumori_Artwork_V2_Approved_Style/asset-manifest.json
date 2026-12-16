@@ -1,0 +1,2700 @@
+[
+  {
+    "path": "assets/focumori/mascot/idle.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      89,
+      93
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/mascot/welcome.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      110,
+      98
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/mascot/focus.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      94,
+      106
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/mascot/growing.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      120,
+      105
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/mascot/success.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      119,
+      98
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/mascot/break.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      111,
+      87
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/mascot/sleep.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      118,
+      95
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/mascot/reward.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      90,
+      110
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/mascot/sad.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      82,
+      94
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/mascot/celebrate.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      122,
+      104
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/mascot/portrait.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      249,
+      304
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/mascot/animations/walk/01.png",
+    "source": "atlas",
+    "source_crop_px": [
+      84,
+      116
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/mascot/animations/walk/02.png",
+    "source": "atlas",
+    "source_crop_px": [
+      86,
+      115
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/mascot/animations/walk/03.png",
+    "source": "atlas",
+    "source_crop_px": [
+      87,
+      117
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/mascot/animations/walk/04.png",
+    "source": "atlas",
+    "source_crop_px": [
+      81,
+      117
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/garden/decorations/cottage.png",
+    "source": "atlas",
+    "source_crop_px": [
+      152,
+      159
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/garden/decorations/greenhouse.png",
+    "source": "atlas",
+    "source_crop_px": [
+      137,
+      155
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/garden/decorations/windmill.png",
+    "source": "atlas",
+    "source_crop_px": [
+      122,
+      159
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/garden/decorations/well.png",
+    "source": "atlas",
+    "source_crop_px": [
+      99,
+      139
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/garden/decorations/bench.png",
+    "source": "atlas",
+    "source_crop_px": [
+      125,
+      97
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/garden/decorations/lantern.png",
+    "source": "atlas",
+    "source_crop_px": [
+      64,
+      111
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/garden/decorations/fence.png",
+    "source": "atlas",
+    "source_crop_px": [
+      92,
+      84
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/garden/decorations/flower-arch.png",
+    "source": "atlas",
+    "source_crop_px": [
+      112,
+      107
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/garden/decorations/fountain.png",
+    "source": "atlas",
+    "source_crop_px": [
+      140,
+      102
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/garden/decorations/wood-crate.png",
+    "source": "atlas",
+    "source_crop_px": [
+      81,
+      79
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/garden/decorations/potted-plant.png",
+    "source": "atlas",
+    "source_crop_px": [
+      79,
+      80
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/garden/decorations/flower-planter.png",
+    "source": "atlas",
+    "source_crop_px": [
+      109,
+      77
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/garden/decorations/grass-planter.png",
+    "source": "atlas",
+    "source_crop_px": [
+      99,
+      77
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/garden/environment/oak.png",
+    "source": "atlas",
+    "source_crop_px": [
+      106,
+      131
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/garden/environment/sakura.png",
+    "source": "atlas",
+    "source_crop_px": [
+      110,
+      134
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/garden/environment/pine.png",
+    "source": "atlas",
+    "source_crop_px": [
+      91,
+      139
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "review-candidates/assets/focumori/garden/tiles/grass.png",
+    "source": "atlas",
+    "source_crop_px": [
+      97,
+      76
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "block sprite for preview only; do not use as flat terrain overlay",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/garden/tiles/soil.png",
+    "source": "atlas",
+    "source_crop_px": [
+      92,
+      72
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "block sprite for preview only; do not use as flat terrain overlay",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/garden/tiles/stone.png",
+    "source": "atlas",
+    "source_crop_px": [
+      94,
+      75
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "block sprite for preview only; do not use as flat terrain overlay",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/garden/tiles/water.png",
+    "source": "atlas",
+    "source_crop_px": [
+      99,
+      79
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "block sprite for preview only; do not use as flat terrain overlay",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/garden/tiles/flower-yellow.png",
+    "source": "atlas",
+    "source_crop_px": [
+      93,
+      75
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "block sprite for preview only; do not use as flat terrain overlay",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/garden/tiles/flower-pink.png",
+    "source": "atlas",
+    "source_crop_px": [
+      93,
+      75
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "block sprite for preview only; do not use as flat terrain overlay",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/clover/3-young.png",
+    "source": "atlas",
+    "source_crop_px": [
+      67,
+      51
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "low native detail; inspect before adopting",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/clover/4-mature.png",
+    "source": "atlas",
+    "source_crop_px": [
+      78,
+      58
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "low native detail; inspect before adopting",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/sunflower/1-seedling.png",
+    "source": "atlas",
+    "source_crop_px": [
+      46,
+      40
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "low native detail; inspect before adopting",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/sunflower/3-young.png",
+    "source": "atlas",
+    "source_crop_px": [
+      64,
+      60
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "low native detail; inspect before adopting",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/sunflower/4-mature.png",
+    "source": "atlas",
+    "source_crop_px": [
+      81,
+      63
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "low native detail; inspect before adopting",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/daisy/1-seedling.png",
+    "source": "atlas",
+    "source_crop_px": [
+      42,
+      38
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "low native detail; inspect before adopting",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/daisy/2-sprout.png",
+    "source": "atlas",
+    "source_crop_px": [
+      44,
+      46
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "low native detail; inspect before adopting",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/daisy/3-young.png",
+    "source": "atlas",
+    "source_crop_px": [
+      57,
+      47
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "low native detail; inspect before adopting",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/daisy/4-mature.png",
+    "source": "atlas",
+    "source_crop_px": [
+      68,
+      48
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "low native detail; inspect before adopting",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/lavender/1-seedling.png",
+    "source": "atlas",
+    "source_crop_px": [
+      44,
+      33
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "low native detail; inspect before adopting",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/lavender/2-sprout.png",
+    "source": "atlas",
+    "source_crop_px": [
+      45,
+      45
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "low native detail; inspect before adopting",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/lavender/3-young.png",
+    "source": "atlas",
+    "source_crop_px": [
+      59,
+      48
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "low native detail; inspect before adopting",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/lavender/4-mature.png",
+    "source": "atlas",
+    "source_crop_px": [
+      78,
+      48
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "low native detail; inspect before adopting",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/tulip/1-seedling.png",
+    "source": "atlas",
+    "source_crop_px": [
+      44,
+      39
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "low native detail; inspect before adopting",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/tulip/2-sprout.png",
+    "source": "atlas",
+    "source_crop_px": [
+      43,
+      45
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "low native detail; inspect before adopting",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/tulip/3-young.png",
+    "source": "atlas",
+    "source_crop_px": [
+      61,
+      48
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "low native detail; inspect before adopting",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/tulip/4-mature.png",
+    "source": "atlas",
+    "source_crop_px": [
+      73,
+      49
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "low native detail; inspect before adopting",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "assets/focumori/ui/icons/garden.png",
+    "source": "atlas",
+    "source_crop_px": [
+      35,
+      34
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/ui/icons/inventory.png",
+    "source": "atlas",
+    "source_crop_px": [
+      35,
+      35
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/ui/icons/home.png",
+    "source": "atlas",
+    "source_crop_px": [
+      37,
+      34
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/ui/icons/stats.png",
+    "source": "atlas",
+    "source_crop_px": [
+      33,
+      31
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/ui/icons/trophy.png",
+    "source": "atlas",
+    "source_crop_px": [
+      34,
+      33
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/ui/icons/daily.png",
+    "source": "atlas",
+    "source_crop_px": [
+      31,
+      33
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/ui/icons/settings.png",
+    "source": "atlas",
+    "source_crop_px": [
+      35,
+      34
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/effects/heart.png",
+    "source": "atlas",
+    "source_crop_px": [
+      45,
+      39
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/effects/sparkle.png",
+    "source": "atlas",
+    "source_crop_px": [
+      53,
+      53
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/effects/leaf-swirl.png",
+    "source": "atlas",
+    "source_crop_px": [
+      61,
+      61
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/effects/growth.png",
+    "source": "atlas",
+    "source_crop_px": [
+      34,
+      42
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/effects/water-drop.png",
+    "source": "atlas",
+    "source_crop_px": [
+      44,
+      58
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/effects/coin.png",
+    "source": "atlas",
+    "source_crop_px": [
+      59,
+      59
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/clover/1-seedling.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      27,
+      24
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/clover/2-sprout.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      28,
+      30
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/sunflower/2-sprout.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      29,
+      38
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/hydrangea/1-seedling.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      26,
+      30
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/hydrangea/2-sprout.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      28,
+      40
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/hydrangea/3-young.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      29,
+      53
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/hydrangea/4-mature.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      42,
+      68
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/rose/1-seedling.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      28,
+      26
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/rose/2-sprout.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      28,
+      35
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/rose/3-young.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      29,
+      51
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/rose/4-mature.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      41,
+      67
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/magnolia/1-seedling.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      28,
+      29
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/magnolia/2-sprout.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      28,
+      40
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "rejected-candidates/plants/magnolia/3-young.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      30,
+      34
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "Do not integrate: wrong icon or missing flower detail; needs independent redraw.",
+    "display_normalized": true,
+    "status": "rejected"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/magnolia/4-mature.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      42,
+      66
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/cherry-blossom/1-seedling.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      26,
+      28
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/cherry-blossom/2-sprout.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      28,
+      41
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "rejected-candidates/plants/cherry-blossom/3-young.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      28,
+      30
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "Do not integrate: wrong icon or missing flower detail; needs independent redraw.",
+    "display_normalized": true,
+    "status": "rejected"
+  },
+  {
+    "path": "rejected-candidates/plants/cherry-blossom/4-mature.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      37,
+      39
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "Do not integrate: wrong icon or missing flower detail; needs independent redraw.",
+    "display_normalized": true,
+    "status": "rejected"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/lily/1-seedling.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      28,
+      28
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/lily/2-sprout.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      29,
+      39
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "rejected-candidates/plants/lily/3-young.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      30,
+      35
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "Do not integrate: wrong icon or missing flower detail; needs independent redraw.",
+    "display_normalized": true,
+    "status": "rejected"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/lily/4-mature.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      36,
+      68
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/succulent/1-seedling.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      28,
+      29
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/succulent/2-sprout.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      30,
+      37
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/succulent/3-young.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      30,
+      50
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/succulent/4-mature.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      42,
+      66
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/cactus/1-seedling.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      27,
+      28
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/cactus/2-sprout.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      29,
+      37
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/cactus/3-young.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      31,
+      52
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/cactus/4-mature.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      40,
+      67
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/mint/1-seedling.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      27,
+      25
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/mint/2-sprout.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      28,
+      35
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/mint/3-young.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      30,
+      49
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/mint/4-mature.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      38,
+      66
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/basil/1-seedling.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      27,
+      27
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/basil/2-sprout.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      29,
+      37
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/basil/3-young.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      31,
+      53
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/basil/4-mature.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      40,
+      64
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/strawberry/1-seedling.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      26,
+      30
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/strawberry/2-sprout.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      29,
+      40
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/strawberry/3-young.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      31,
+      45
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/strawberry/4-mature.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      44,
+      64
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/blueberry/1-seedling.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      27,
+      27
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/blueberry/2-sprout.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      29,
+      34
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/blueberry/3-young.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      31,
+      46
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/blueberry/4-mature.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      45,
+      61
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/licorice/1-seedling.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      28,
+      27
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/licorice/2-sprout.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      28,
+      38
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/licorice/3-young.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      29,
+      52
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/licorice/4-mature.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      43,
+      68
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/green-tea/1-seedling.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      27,
+      28
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/green-tea/2-sprout.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      28,
+      38
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/green-tea/3-young.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      31,
+      53
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/green-tea/4-mature.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      43,
+      65
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/poppy/1-seedling.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      29,
+      28
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/poppy/2-sprout.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      30,
+      40
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/poppy/3-young.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      30,
+      48
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/poppy/4-mature.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      41,
+      65
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/honeysuckle/1-seedling.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      27,
+      30
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/honeysuckle/2-sprout.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      27,
+      40
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/honeysuckle/3-young.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      28,
+      55
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/plants/honeysuckle/4-mature.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      42,
+      65
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "small concept crop; plant candidate, not release-quality",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/garden/tiles/wood-flat.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      59,
+      38
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "flat diamond candidate; inspect geometry before using",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "review-candidates/assets/focumori/garden/tiles/grass-flat.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      68,
+      39
+    ],
+    "canvas_px": [
+      256,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "flat diamond candidate; inspect geometry before using",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "assets/focumori/garden/decorations/patio.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      131,
+      79
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "candidate; verify object semantics before replacing",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "review-candidates/assets/focumori/garden/decorations/small-chest.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      65,
+      68
+    ],
+    "canvas_px": [
+      384,
+      384
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "note": "candidate; verify object semantics before replacing",
+    "display_normalized": true,
+    "status": "review-only"
+  },
+  {
+    "path": "assets/focumori/ui/icons/leaf.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      52,
+      55
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/ui/icons/dew.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      46,
+      60
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/ui/icons/star.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      60,
+      57
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/ui/icons/seed.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      62,
+      59
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/ui/icons/flower.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      59,
+      61
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "assets/focumori/ui/icons/pot.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      63,
+      70
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  },
+  {
+    "path": "rejected-candidates/ui/icons/timer.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      27,
+      26
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "Do not integrate: wrong icon or missing flower detail; needs independent redraw.",
+    "display_normalized": true,
+    "status": "rejected"
+  },
+  {
+    "path": "assets/focumori/ui/icons/collection.png",
+    "source": "original approved reference or alternate plant/prop-only sheet; see note",
+    "source_crop_px": [
+      27,
+      23
+    ],
+    "canvas_px": [
+      128,
+      128
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "note": "",
+    "display_normalized": true,
+    "status": "replacement-candidate"
+  }
+]

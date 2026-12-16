@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import {
   Image,
+  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -9,6 +10,7 @@ import {
   View,
 } from 'react-native';
 
+import { focumoriAssets } from '@/assets/focumori';
 import { mapErrorToFriendlyMessage, popupApi } from '@/components/popup';
 import {
   AppHeader,
@@ -141,7 +143,7 @@ export function GardenScreenView() {
   const gardenWidth = profile?.gardenWidth ?? 6;
   const gardenHeight = profile?.gardenHeight ?? 6;
   const nextExpansion = getNextGardenExpansionTier(gardenWidth);
-  const canvasHeight = Math.min(Math.max(Math.round(windowHeight * 0.46), 340), 460);
+  const canvasHeight = Math.min(Math.max(Math.round(windowHeight * 0.5), 360), 480);
 
   const placedPlantIdSet = useMemo(
     () =>
@@ -480,30 +482,93 @@ export function GardenScreenView() {
         </Card>
       ) : null}
 
-      {/* Primary Garden Controls */}
-      <View style={[styles.actionsRow, { gap: theme.spacing.xs }]}>
-        <Button
-          label={isEditMode ? t('garden.doneEditing') : t('garden.editGarden')}
-          variant={isEditMode ? 'secondary' : 'outline'}
+      {/* Organized Garden Toolbar with Icons & Labels */}
+      <View style={[styles.toolbarRow, { gap: theme.spacing.xs }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            isEditMode ? t('garden.doneEditing') : t('garden.editGarden')
+          }
           onPress={() => {
             setIsEditMode((prev) => !prev);
             cancelPreviewState();
             setSelectedItem(null);
           }}
-          style={styles.actionButton}
-        />
-        <Button
-          label={t('garden.inventory')}
-          variant="primary"
+          style={({ pressed }) => [
+            styles.toolbarItem,
+            {
+              backgroundColor: isEditMode
+                ? theme.colors.primary
+                : theme.colors.surface,
+              borderColor: isEditMode
+                ? theme.colors.primary
+                : theme.colors.border,
+              borderRadius: theme.radii.md,
+              opacity: pressed ? 0.8 : 1,
+            },
+          ]}
+        >
+          <Image
+            source={focumoriAssets.ui_icons_garden}
+            resizeMode="contain"
+            style={styles.toolbarIcon}
+          />
+          <Text
+            variant="label"
+            color={isEditMode ? 'textOnPrimary' : 'textPrimary'}
+            numberOfLines={1}
+          >
+            {isEditMode ? t('garden.doneEditing') : t('garden.editGarden')}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('garden.inventory')}
           onPress={() => setInventoryOpen(true)}
-          style={styles.actionButton}
-        />
-        <Button
-          label={t('garden.shop')}
-          variant="outline"
+          style={({ pressed }) => [
+            styles.toolbarItem,
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.border,
+              borderRadius: theme.radii.md,
+              opacity: pressed ? 0.8 : 1,
+            },
+          ]}
+        >
+          <Image
+            source={focumoriAssets.ui_icons_inventory}
+            resizeMode="contain"
+            style={styles.toolbarIcon}
+          />
+          <Text variant="label" color="textPrimary" numberOfLines={1}>
+            {t('garden.inventory')}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('garden.shop')}
           onPress={() => router.push('/shop')}
-          style={styles.actionButton}
-        />
+          style={({ pressed }) => [
+            styles.toolbarItem,
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.border,
+              borderRadius: theme.radii.md,
+              opacity: pressed ? 0.8 : 1,
+            },
+          ]}
+        >
+          <Image
+            source={focumoriAssets.ui_icons_seed}
+            resizeMode="contain"
+            style={styles.toolbarIcon}
+          />
+          <Text variant="label" color="textPrimary" numberOfLines={1}>
+            {t('garden.shop')}
+          </Text>
+        </Pressable>
       </View>
 
       {gardenItems.length === 0 ? (
@@ -743,6 +808,24 @@ const styles = StyleSheet.create({
     width: '100%',
     flexDirection: 'row',
     flexWrap: 'wrap',
+  },
+  toolbarRow: {
+    width: '100%',
+    flexDirection: 'row',
+  },
+  toolbarItem: {
+    flex: 1,
+    minHeight: 56,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 6,
+    gap: 4,
+  },
+  toolbarIcon: {
+    width: 22,
+    height: 22,
   },
   actionButton: {
     flexGrow: 1,

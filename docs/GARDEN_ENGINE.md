@@ -10,9 +10,10 @@
   - `isFootprintPlacementValid(...)` mirrors SQLite boundary and multi-tile collision checks for instant green/red preview feedback.
   - `computeIsoDepthKey(x, y, w, h, layerOffset)` sorts terrain overlays beneath plants/props/structures and sorts multi-tile structures by their front-most occupied corner.
 - **Typed Render Metadata (`src/features/garden/garden-render-metadata.ts`):**
-  - `getGardenItemRenderMeta` defines per-item sprite dimensions, ground anchor `(anchorX, anchorY)`, visual scale, render layer (`terrain_overlay | plant | prop | structure`), and depth offset so buildings, plants, and paths scale proportionally to their footprints without stretching.
-- **Continuous Procedural Terrain (`src/features/garden/isometric-garden-canvas.tsx`):**
-  - Renders ONE continuous isometric grass diamond surface via `react-native-svg` (`Polygon`, `Line`) with outer perimeter soil cliff walls and grass overhang lips only — completely removing the broken Phase 3.0 mixed-perspective `garden_tiles_grass`/`garden_tiles_grass_flat` checkerboard.
+  - `getGardenItemRenderMeta` is calibrated against Artwork V2 `asset-manifest.json` (`384×384` normalized canvases, ground anchor `[0.5, 0.88]`) so potted plants (`52dp`), benches (`66dp`), wells (`78dp`), arches (`112dp`), fountains (`124dp`), cottages/greenhouses (`144–146dp`), and windmills (`158dp`) scale with natural relative proportions.
+- **Continuous Procedural Terrain & Flat Overlays (`src/features/garden/isometric-garden-canvas.tsx`):**
+  - Renders ONE continuous isometric grass diamond surface with soft meadow tufts and outer perimeter soil cliff walls only — never alternating grass blocks or raised-block tiles.
+  - Renders placed paths (`item-stone-path`, `item-wood-path`) and water (`item-water-tile`) directly as **flat 64:32 isometric SVG terrain overlays** instead of raised 3D tile blocks.
   - Logical grid lines are hidden in View Mode and appear subtly only in Edit Mode.
   - Camera gestures (`Pan` with `minDistance(8)`, `Pinch`, `DoubleTap` reset, and `Exclusive` `SingleTap` with `maxDistance(8)`) run cleanly without accidental placement during pan/zoom; camera fit resets run inside `useEffect` (never mutating Reanimated shared values during render).
 - **Two-Step Preview-Confirm Editor (`src/features/garden/garden-screen-view.tsx`):**

@@ -1,6 +1,6 @@
 # Focumori — Art Direction & Prototype Asset Integration
 
-> **Status:** Phase 3.5 UI & Rendering Overhaul Complete — **Prototype art pack remains active; final commercial artwork replacement & on-device visual approval pending (see `docs/ASSET_REPLACEMENT_SPEC.md`).**
+> **Status:** Phase 3.5C Selective Artwork V2 Integration Complete — **52 approved V2 assets integrated (Mori poses, 4-frame walk, decorations, trees, UI icons, effects). Original branding & logo locked (SHA-256 verified unchanged). Commercial visual sign-off remains pending until plant stages, remaining animations, and physical Android review are completed (see `docs/ASSET_REPLACEMENT_SPEC.md`).**
 
 ## 1. Visual Direction
 

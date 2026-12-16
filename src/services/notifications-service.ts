@@ -40,11 +40,10 @@ async function ensureAndroidChannel(): Promise<void> {
     return;
   }
   try {
-    const { Platform } = await import('react-native');
-    if (Platform.OS !== 'android') {
+    const Notifications = await getExpoNotifications();
+    if (typeof Notifications.setNotificationChannelAsync !== 'function') {
       return;
     }
-    const Notifications = await getExpoNotifications();
     await Notifications.setNotificationChannelAsync('focumori-timer', {
       name: 'Focus Timer',
       importance: Notifications.AndroidImportance.HIGH,
@@ -53,7 +52,7 @@ async function ensureAndroidChannel(): Promise<void> {
     });
     channelConfigured = true;
   } catch {
-    // Non-fatal in Expo Go or unsupported runtimes.
+    // Non-fatal on iOS, Expo Go, or unsupported runtimes.
   }
 }
 

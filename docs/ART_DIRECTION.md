@@ -1,6 +1,6 @@
 # Focumori — Art Direction & Prototype Asset Integration
 
-> **Status:** Prototype Art Pack Integrated (Phase 1.1–1.3) — **Production visual approval pending.**
+> **Status:** Phase 3.5 UI & Rendering Overhaul Complete — **Prototype art pack remains active; final commercial artwork replacement & on-device visual approval pending (see `docs/ASSET_REPLACEMENT_SPEC.md`).**
 
 ## 1. Visual Direction
 

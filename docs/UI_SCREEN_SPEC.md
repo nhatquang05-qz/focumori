@@ -1,32 +1,35 @@
-# Focumori — UI Screen Specification (Phase 1.4)
+# Focumori — UI Screen Specification (Updated Phase 3.5)
 
-## 1. Visual System
+## 1. Visual System & Interaction Primitives
 
 - Follows the **Cozy Botanical Fantasy** art direction (warm cream `#F8F5E9`, forest green `#355E3B`, sage green `#A8C3A0`, earth brown `#967259`, soft yellow `#F4D58D`, dark green `#243D2B`, night blue `#192C3D`).
 - Supports Light, Dark, and System theme modes dynamically via `useAppTheme()`.
-- Full EN/VI localization via `useTranslation()` with system fonts for reliable Vietnamese diacritic rendering.
+- Full EN/VI localization via `useTranslation()` with system fonts for reliable Vietnamese diacritic rendering (Nunito deferred until properly licensed Vietnamese-verified font files are bundled).
 - Minimum `48dp × 48dp` touch targets, Android edge-to-edge safe areas, and accessible labels on all interactive controls.
+- **Differentiated Selection Controls (`src/components/ui/`):** `CategoryTabs` (primary navigation), `SegmentedControl` (mutually exclusive filters/periods), `FilterButton` + `FilterSheet` + `SortSelector`, `SelectionRow`, `RadioOption`, and non-interactive `StatusBadge`.
+- **Global Overlay Popups (`src/components/popup/`):** Root-level `PopupProvider` + `usePopupStore` for non-layout-shifting floating banners (queued & deduplicated), centered confirmation dialogs, celebration modals, and friendly localized error masking (`mapErrorToFriendlyMessage`).
 
-## 2. Screen Responsibilities & Functional Status
+## 2. Screen Responsibilities & Phase 3.5 Refinements
 
-| Screen | Route | Implemented in Phase 1.4 | Planned for Later Phases |
-| --- | --- | --- | --- |
-| **Startup Gate** | `/` | Branded loader, SQLite + Zustand bootstrap, retryable error state, deterministic redirect | Final launch icon/splash build verification |
-| **Onboarding** | `/onboarding` | 3-step Mori & Focumori intro, Skip/Next/Get Started, page dots, AsyncStorage persistence | Optional post-launch polish |
-| **Focus** | `/(tabs)/focus` | Branded header, Leaf/Dew balances, Mori frame-based animator, radial `TimerRing` (0–100% + 4-stage plant visuals), live `MM:SS`/`HH:MM:SS` countdown, pause/resume/cancel confirmation sheet, completion summary + short/long break timers, startup & foreground reconciliation, cross-tab `ActiveSessionBanner` | Local completion notifications, audio/haptics (Phase 2.2), and atomic Leaf/Dew/EXP/plant rewards (Phase 2.3) |
-| **Garden** | `/(tabs)/garden` | Header, Leaf/Dew balances, garden size (`6 × 6`), lightweight static isometric `GardenPreview` (clearly labeled Preview), Edit/Inventory/Shop entry points, honest empty garden guidance | Interactive garden engine, tile placement, pan/zoom, collisions (Phase 3) |
-| **Collection** | `/(tabs)/collection` | Catalog progress bar, Plants/Decorations toggle, Owned/All filter, virtualized 2-column `FlatList`, 3 authoritative SQLite starter plants + clearly labeled upcoming previews, navigation to Plant Details | Full catalog migration & unlock flow (Phase 4) |
-| **Plant Details** | `/plant/[id]` | Plant artwork, localized name/description, rarity badge, 4 growth stages, real ownership count, recoverable not-found state for invalid IDs | Direct planting / seed purchase actions (Phase 3–4) |
-| **Statistics** | `/(tabs)/statistics` | Today/Week/Month controls, real total focused time, completed sessions, daily goal %, streak, lightweight bar chart, history list, honest empty state | Richer category breakdowns & exports (Phase 5) |
-| **Profile** | `/(tabs)/profile` | Mori avatar, display name, level, EXP, focus/garden summaries, shortcuts to Rewards, Achievements, Settings, and DEV-only tools | Final XP curve & level progression (Phase 4) |
-| **Settings** | `/settings` | Persisted EN/VI language, System/Light/Dark theme, display name, default focus/short break/long break/daily goal durations, persisted sound/haptics preferences, notification status | Live audio/haptic playback & local notifications (Phase 2/5) |
-| **Shop** | `/shop` | Seeds/Plants/Decorations tabs, Leaf/Dew display, upcoming preview items | Purchasing & inventory granting (Phase 4) |
-| **Rewards** | `/rewards` | Real daily goal progress + upcoming daily/milestone reward previews | Reward claiming & opt-in AdMob (Phase 4/6) |
-| **Achievements** | `/achievements` | Locked achievement previews & empty state | Automatic milestone unlocking (Phase 4) |
-| **Asset Review** | `/dev-asset-review` | DEV-only prototype art & 4-frame sequence inspection | Removed or gated from production |
+| Screen | Route | Current Implementation (Phase 3.5) |
+| --- | --- | --- |
+| **Startup Gate** | `/` | Responsive `152–196dp` logo, no consumer version chip, minimal loader, SQLite + Zustand bootstrap, retryable error state |
+| **Onboarding** | `/onboarding` | 3-step Mori & Focumori intro, Skip/Next/Get Started, page dots, AsyncStorage persistence |
+| **Focus** | `/(tabs)/focus` | Compact brand header (`24dp` leaf icon + title + `CurrencyDisplay`), hero `TimerRing`, `MascotPanel`, primary Start/Pause/Resume CTA above the fold, sheet-based `SelectionRow` config (Mode/Duration, Plant, Category, Task/Note, Ambient), compact daily goal bar, distraction-free fullscreen mode, floating popups & centered cancel dialog |
+| **Garden** | `/(tabs)/garden` | Tall continuous procedural SVG isometric terrain (outer soil walls only, edit-only grid lines), dynamic `6×6`–`16×16` camera fit, floating Reset/Expand controls, two-step Preview → Confirm/Cancel editor with ghost sprite & green/red footprint diamond, `CategoryTabs` Inventory sheet |
+| **Collection** | `/(tabs)/collection` | `CategoryTabs` (Plants/Decorations), `SegmentedControl` (All/Owned/Unlocked), search + `FilterButton` → `FilterSheet` (Rarity + Sort + Reset), result count, full-opacity redesigned `PlantCard` |
+| **Plant Details** | `/plant/[id]` | Clean borderless hero artwork, `StatusBadge`, 4 growth stages, ownership summary, permanent species unlock with celebration modal |
+| **Shop** | `/shop` | Scrollable `CategoryTabs` (Plants/Decorations/Terrain/Expansion), search input, larger `60dp` artwork, `StatusBadge` level requirements, centered `popupApi.confirm` & celebration modals |
+| **Statistics** | `/(tabs)/statistics` | `SegmentedControl` (Today/7d/30d/All), 6 metric cards, daily goal progress, bar chart, 28-day heatmap, category breakdown, recent history |
+| **History** | `/history` | `SegmentedControl` status filter, category filter, `StatusBadge` rows, paginated SQLite loading |
+| **Profile** | `/(tabs)/profile` | Mori avatar, level/EXP progress, focus/garden summaries, sanctuary shortcuts |
+| **Rewards** | `/rewards` | 7-day check-in grid, daily missions, streak milestones, `StatusBadge` claimed states, floating popups |
+| **Achievements** | `/achievements` | 26 offline milestones with progress bars, `StatusBadge` locked/claimed states, floating popups |
+| **Settings** | `/settings` | `SegmentedControl` for Language/Theme/Volume, profile & timer durations, audio/haptics/keep-awake/notifications toggles, custom categories CRUD, JSON Backup/Restore, centered confirmation dialog for Reset All Data |
+| **Asset Review** | `/dev-asset-review` | DEV-only prototype art & 4-frame sequence inspection |
 
 ## 3. Known Prototype Artwork Limitations
 
-- Prototype art pack (`assets/focumori/`) is active; production visual approval remains pending (see `docs/ART_DIRECTION.md`).
+- Prototype art pack (`assets/focumori/`) remains active and rejected for commercial release; see `docs/ASSET_REPLACEMENT_SPEC.md` and `docs/ART_DIRECTION.md`.
 - `app-icon.png` has pre-baked rounded corners and `android-icon-monochrome.png` is a placeholder geometric silhouette.
 - Remaining 17 illustrated plant sets are intentionally kept out of SQLite `plant_catalog` until Phase 4.

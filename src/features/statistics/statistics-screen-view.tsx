@@ -7,11 +7,11 @@ import {
   AppHeader,
   Button,
   Card,
-  Chip,
   EmptyState,
   ProgressBar,
   Screen,
   SectionHeader,
+  SegmentedControl,
   StatCard,
   Text,
 } from '@/components/ui';
@@ -66,28 +66,16 @@ export function StatisticsScreenView() {
     <Screen contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}>
       <AppHeader title={t('statistics.title')} />
 
-      <View style={[styles.periodRow, { gap: theme.spacing.xs }]}>
-        <Chip
-          label={t('statistics.periodToday')}
-          selected={period === 'today'}
-          onPress={() => setPeriod('today')}
-        />
-        <Chip
-          label={t('statistics.periodWeek')}
-          selected={period === 'week'}
-          onPress={() => setPeriod('week')}
-        />
-        <Chip
-          label={t('statistics.periodMonth')}
-          selected={period === 'month'}
-          onPress={() => setPeriod('month')}
-        />
-        <Chip
-          label={t('statistics.periodAll')}
-          selected={period === 'all'}
-          onPress={() => setPeriod('all')}
-        />
-      </View>
+      <SegmentedControl
+        value={period}
+        onChange={setPeriod}
+        options={[
+          { value: 'today', label: t('statistics.periodToday') },
+          { value: 'week', label: t('statistics.periodWeek') },
+          { value: 'month', label: t('statistics.periodMonth') },
+          { value: 'all', label: t('statistics.periodAll') },
+        ]}
+      />
 
       <View style={[styles.statGrid, { gap: theme.spacing.sm }]}>
         <StatCard

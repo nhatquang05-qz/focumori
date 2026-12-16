@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { mapErrorToFriendlyMessage, popupApi } from '@/components/popup';
 import {
   AppHeader,
   Button,
   Card,
-  Chip,
   CurrencyDisplay,
   ProgressBar,
   Screen,
   SectionHeader,
+  StatusBadge,
   Text,
-  Toast,
 } from '@/components/ui';
 import { DAILY_LOGIN_REWARDS } from '@/constants/balancing';
 import {
@@ -32,10 +32,6 @@ export default function RewardsScreen() {
 
   const [dashboard, setDashboard] = useState<RewardsDashboardState | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [toast, setToast] = useState<{
-    message: string;
-    tone: 'success' | 'error';
-  } | null>(null);
 
   const loadDashboard = useCallback(async () => {
     const next = await evaluateRewardsDashboard();
@@ -58,12 +54,9 @@ export default function RewardsScreen() {
     try {
       await claimDailyLoginReward();
       await Promise.all([reloadWallet(), loadDashboard()]);
-      setToast({ message: t('rewards.claimSuccess'), tone: 'success' });
+      popupApi.success(t('rewards.claimSuccess'));
     } catch (error) {
-      setToast({
-        message: error instanceof Error ? error.message : 'Unable to claim.',
-        tone: 'error',
-      });
+      popupApi.error(mapErrorToFriendlyMessage(error, locale));
     } finally {
       setBusyKey(null);
     }
@@ -75,12 +68,9 @@ export default function RewardsScreen() {
     try {
       await claimDailyMission(missionId);
       await Promise.all([reloadWallet(), loadDashboard()]);
-      setToast({ message: t('rewards.claimSuccess'), tone: 'success' });
+      popupApi.success(t('rewards.claimSuccess'));
     } catch (error) {
-      setToast({
-        message: error instanceof Error ? error.message : 'Unable to claim.',
-        tone: 'error',
-      });
+      popupApi.error(mapErrorToFriendlyMessage(error, locale));
     } finally {
       setBusyKey(null);
     }
@@ -92,12 +82,9 @@ export default function RewardsScreen() {
     try {
       await claimStreakMilestone(milestoneId);
       await Promise.all([reloadWallet(), loadDashboard()]);
-      setToast({ message: t('rewards.claimSuccess'), tone: 'success' });
+      popupApi.success(t('rewards.claimSuccess'));
     } catch (error) {
-      setToast({
-        message: error instanceof Error ? error.message : 'Unable to claim.',
-        tone: 'error',
-      });
+      popupApi.error(mapErrorToFriendlyMessage(error, locale));
     } finally {
       setBusyKey(null);
     }
@@ -110,14 +97,6 @@ export default function RewardsScreen() {
         showBack
         rightSlot={<CurrencyDisplay />}
       />
-
-      {toast ? (
-        <Toast
-          message={toast.message}
-          tone={toast.tone}
-          onDismiss={() => setToast(null)}
-        />
-      ) : null}
 
       {dashboard ? (
         <>
@@ -206,7 +185,7 @@ export default function RewardsScreen() {
                       </Text>
                     </View>
                     {mission.claimed ? (
-                      <Chip label={t('common.claimed')} tone="success" />
+                      <StatusBadge label={t('common.claimed')} tone="success" />
                     ) : (
                       <Button
                         label={t('common.claim')}
@@ -249,7 +228,7 @@ export default function RewardsScreen() {
                   </Text>
                 </View>
                 {m.claimed ? (
-                  <Chip label={t('common.claimed')} tone="success" />
+                  <StatusBadge label={t('common.claimed')} tone="success" />
                 ) : (
                   <Button
                     label={t('common.claim')}

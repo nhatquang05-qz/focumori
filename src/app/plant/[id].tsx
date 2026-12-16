@@ -2,17 +2,17 @@ import { useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image, StyleSheet, View } from 'react-native';
 
+import { mapErrorToFriendlyMessage, popupApi } from '@/components/popup';
 import {
   AppHeader,
   Button,
   Card,
-  Chip,
   EmptyState,
   RarityBadge,
   Screen,
   SectionHeader,
+  StatusBadge,
   Text,
-  Toast,
 } from '@/components/ui';
 import { resolvePlantDetailById } from '@/features/collection/plant-assets';
 import { secondsToWholeMinutes } from '@/features/focus/duration-utils';
@@ -42,10 +42,6 @@ export default function PlantDetailScreen() {
   const reloadWallet = useWalletStore((s) => s.reloadWallet);
 
   const [busy, setBusy] = useState(false);
-  const [toast, setToast] = useState<{
-    message: string;
-    tone: 'success' | 'error';
-  } | null>(null);
 
   const unlockedIds = unlockedSpecies.map((u) => u.plantCatalogId);
   const placedPlantIds = gardenItems
@@ -86,15 +82,15 @@ export default function PlantDetailScreen() {
     try {
       await unlockPlantSpecies(detail.id);
       await Promise.all([reloadGarden(), reloadWallet()]);
-      setToast({
-        message: t('shop.unlockSuccess', { name: displayName }),
-        tone: 'success',
+      popupApi.celebrate({
+        kind: 'plant_unlock',
+        title: displayName,
+        subtitle: t('shop.unlockSuccess', { name: displayName }),
+        badgeText: t('common.unlocked'),
+        imageSource: matureStage.source,
       });
     } catch (error) {
-      setToast({
-        message: error instanceof Error ? error.message : 'Unable to unlock.',
-        tone: 'error',
-      });
+      popupApi.error(mapErrorToFriendlyMessage(error, locale));
     } finally {
       setBusy(false);
     }
@@ -104,35 +100,17 @@ export default function PlantDetailScreen() {
     <Screen contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}>
       <AppHeader title={displayName} showBack />
 
-      {toast ? (
-        <Toast
-          message={toast.message}
-          tone={toast.tone}
-          onDismiss={() => setToast(null)}
-        />
-      ) : null}
-
       <Card variant="elevated" style={[styles.heroCard, { gap: theme.spacing.sm }]}>
-        <View
-          style={[
-            styles.heroArtBox,
-            {
-              backgroundColor: theme.colors.surfaceMuted,
-              borderRadius: theme.radii.lg,
-            },
-          ]}
-        >
-          <Image
-            source={matureStage.source}
-            resizeMode="contain"
-            accessibilityLabel={displayName}
-            style={styles.heroImage}
-          />
-        </View>
+        <Image
+          source={matureStage.source}
+          resizeMode="contain"
+          accessibilityLabel={displayName}
+          style={styles.heroImage}
+        />
 
         <View style={[styles.badgeRow, { gap: theme.spacing.xs }]}>
           <RarityBadge rarity={detail.rarity} />
-          <Chip
+          <StatusBadge
             label={
               detail.isStarter
                 ? t('collection.starterTag')

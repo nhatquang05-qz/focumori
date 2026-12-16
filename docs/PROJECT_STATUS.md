@@ -2,23 +2,26 @@
 
 ## Current Phase
 
-- **Phase:** `Mega Phase 3.0 — Complete Pre-Monetization Application`
+- **Phase:** `Phase 3.5 — Complete Visual Overhaul, Garden Redesign & UX Refinement`
 - **Version:** `0.1.0`
-- **Status:** Pre-Monetization Code Complete (all automated checks and Android JS bundle export passing; physical Android QA, final-art replacement, and signing credentials pending)
+- **Status:** UI & Rendering Code Ready (all 34 automated tests, lint, typecheck, expo-doctor, dependency check, and Android JS bundle export passing; physical Android device review and final commercial artwork replacement pending)
 
-## Completed Milestones (A – Q)
+## Completed Milestones
 
 - **Phase 0.1 – 2.1:** Foundation, SQLite/Zustand architecture, branding/design system, 5-tab navigation, and timestamp-driven Focus Timer Engine.
-- **Mega Phase 3.0:**
-  - **Milestone A–B:** Installed 7 SDK 58 packages (`expo-notifications`, `expo-audio`, `expo-haptics`, `expo-keep-awake`, `expo-file-system`, `expo-sharing`, `expo-document-picker`) with `microphonePermission: false` and `recordAudioAndroid: false`. Implemented 6 focus modes (including Stopwatch), task/note fields, fullscreen distraction-free mode, local notifications, 4 UI chimes, 8 offline procedural ambient tracks (mixer up to 3 tracks), haptics, and keep-awake.
-  - **Milestone C–E:** Implemented Migration `002_mega_phase_schema`, atomic session reward granting (`Leaf = floor(sec/60)`, `EXP = floor(sec/60)`, 1 mature plant, `reward_receipts`), pending Phase 2.1 reward recovery, multi-level-up progression (`100 + (level-1)*50`), Wallet & Ledger UI, all 20 plant species, Clover 4-stage fix, and permanent species unlocks.
-  - **Milestone F–H:** Built interactive `IsometricGardenCanvas` (Gesture Handler + Reanimated pan/pinch/double-tap, depth sorting), View/Edit modes, multi-tile collisions, move/rotate/store, atomic garden expansion (`6×6` to `16×16`), searchable Inventory sheet, 20-species Collection, and functional atomic Shop.
-  - **Milestone I–K:** Implemented 4 Daily Missions, 7-Day Login cycle, Streaks, 26 Achievements with idempotent `reward_claims`, custom Focus Categories CRUD, paginated `/history`, full Today/7d/30d/All Statistics + 28-day heatmap, complete Settings, versioned JSON Backup/Restore, and confirmed Reset All Data.
-  - **Milestone L–Q:** Removed prototype preview copy, achieved 100% EN/VI localization parity, added `eas.json`, passed 28/28 automated tests + lint + typecheck + doctor + Android JS bundle export, and completed full technical & Play Store release documentation.
+- **Mega Phase 3.0 (Milestones A – Q):** Complete offline pre-monetization gameplay loop, 20 plant species, 14 garden items, atomic rewards, progression, missions/login/streaks/26 achievements, statistics, backup/restore, and Android release prep.
+- **Phase 3.5 (Visual & Rendering Overhaul):**
+  - Created `docs/VISUAL_UX_AUDIT.md` and `docs/ASSET_REPLACEMENT_SPEC.md`.
+  - Built root-level `PopupProvider` + `usePopupStore` + `mapErrorToFriendlyMessage` replacing all inline layout-shifting `<Toast>` notices across 8 screens.
+  - Built 8 differentiated selection/filter primitives (`SegmentedControl`, `CategoryTabs`, `FilterButton`, `FilterSheet`, `SelectionRow`, `RadioOption`, `SortSelector`, `StatusBadge`).
+  - Redesigned Startup (`152–196dp` logo, no consumer version chip), compact `AppHeader`, and calm sheet-based Focus screen.
+  - Rebuilt Isometric Garden Engine using `react-native-svg` continuous procedural terrain (outer soil walls only, edit-only grid lines), exact `screenPointToGrid` camera-inverted tap picking, `6×6`–`16×16` dynamic camera fit, `getGardenItemRenderMeta` sprite anchoring, and two-step Preview → Confirm/Cancel editor UX.
+  - Redesigned Collection (CategoryTabs, SegmentedControl, search, FilterSheet with Rarity & Sort, full-opacity `PlantCard`), Shop, Statistics, History, Rewards, Achievements, Plant Details, and Settings.
+  - Added `tests/phase35-visual-garden-ux.test.ts` (34/34 total tests passing).
 
 ## Pending External / Pre-Publish Blockers
 
-- Physical Android device QA (`docs/MANUAL_ANDROID_QA.md`).
-- Final-art sign-off & replacement backlog (`docs/ART_DIRECTION.md`).
+- Physical Android device visual review & QA (`docs/MANUAL_ANDROID_QA.md`).
+- Replacement of rejected prototype artwork pack with approved commercial assets (`docs/ASSET_REPLACEMENT_SPEC.md`).
 - EAS project initialization, signing keystore setup, real screenshots, Feature Graphic, and hosted Privacy Policy URL.
 - Future Phase 6: Ethical Google AdMob monetization (`docs/MONETIZATION_NEXT_PHASE.md`).

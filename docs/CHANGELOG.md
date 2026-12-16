@@ -2,6 +2,22 @@
 
 All notable changes to Focumori are documented in this file.
 
+## [0.1.0] — Phase 3.5: Complete Visual Overhaul, Garden Redesign & UX Refinement
+
+### Added
+- `react-native-svg` (`15.16.0`, SDK 58 / Expo Go compatible) for continuous procedural isometric terrain rendering.
+- Global overlay popup system (`src/components/popup/popup-provider.tsx`, `popup-store.ts`, `error-mapper.ts`) with queued/deduplicated floating banners, centered confirmation dialogs, celebration modals, and localized friendly error masking.
+- 8 differentiated selection & filter components (`SegmentedControl`, `CategoryTabs`, `FilterButton`, `FilterSheet`, `SelectionRow`, `RadioOption`, `SortSelector`, `StatusBadge`).
+- Typed garden sprite metadata (`src/features/garden/garden-render-metadata.ts`) and pure collection filter/sort utilities (`src/features/collection/collection-filter-utils.ts`).
+- `docs/VISUAL_UX_AUDIT.md`, `docs/ASSET_REPLACEMENT_SPEC.md`, and `tests/phase35-visual-garden-ux.test.ts`.
+
+### Changed
+- Startup screen (`src/app/index.tsx`): constrained logo to `152–196dp`, removed consumer version chip, refined minimal loader.
+- `AppHeader` & `Card`: replaced oversized tab header banner with compact `24dp` leaf mark + title; softened card borders and shadows.
+- Focus screen (`src/features/focus/focus-screen-view.tsx`): calm minimal hierarchy with primary CTA above the fold and sheet-based configuration rows.
+- Isometric Garden (`isometric-garden-canvas.tsx`, `isometric-math.ts`, `garden-screen-view.tsx`): replaced broken mixed-perspective grass checkerboard with continuous procedural SVG terrain (outer perimeter soil walls only, edit-only grid lines), exact `screenPointToGrid` camera-inverted tap hit-testing, dynamic `6×6`–`16×16` camera fit, `useEffect` camera sync, and two-step Preview → Confirm/Cancel placement/move UX.
+- Redesigned Collection, Shop, Statistics, History, Rewards, Achievements, Plant Details, and Settings to use differentiated controls and floating overlay popups instead of inline `<Toast>` banners.
+
 ## [0.1.0] — Mega Phase 3.0: Complete Pre-Monetization Application
 
 ### Added

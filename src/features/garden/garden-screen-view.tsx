@@ -1,18 +1,26 @@
 import { useMemo, useState } from 'react';
 import { router } from 'expo-router';
-import { Image, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Image,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
+import { mapErrorToFriendlyMessage, popupApi } from '@/components/popup';
 import {
   AppHeader,
   Button,
   Card,
-  Chip,
+  CategoryTabs,
   CurrencyDisplay,
   EmptyState,
   ModalSheet,
   Screen,
+  StatusBadge,
   Text,
-  Toast,
 } from '@/components/ui';
 import {
   GARDEN_ITEM_CATALOG_SPECS,
@@ -46,7 +54,11 @@ import {
   rotatePlacedItemInGarden,
   storePlacedItemToInventory,
 } from './garden-engine-service';
-import { IsometricGardenCanvas } from './isometric-garden-canvas';
+import {
+  IsometricGardenCanvas,
+  type GardenPlacementPreview,
+} from './isometric-garden-canvas';
+import { isFootprintPlacementValid } from './isometric-math';
 
 type PendingPlacement =
   | {
@@ -67,9 +79,39 @@ type PendingPlacement =
 
 type InventoryTab = 'plants' | 'decorations' | 'terrain';
 
+function findFirstValidSpot(
+  footprintWidth: number,
+  footprintHeight: number,
+  gardenWidth: number,
+  gardenHeight: number,
+  gardenItems: readonly GardenItem[],
+  ignoreGardenItemId?: string | null,
+): { gridX: number; gridY: number } {
+  for (let y = 0; y <= gardenHeight - footprintHeight; y += 1) {
+    for (let x = 0; x <= gardenWidth - footprintWidth; x += 1) {
+      if (
+        isFootprintPlacementValid(
+          x,
+          y,
+          footprintWidth,
+          footprintHeight,
+          gardenWidth,
+          gardenHeight,
+          gardenItems,
+          ignoreGardenItemId,
+        )
+      ) {
+        return { gridX: x, gridY: y };
+      }
+    }
+  }
+  return { gridX: 0, gridY: 0 };
+}
+
 export function GardenScreenView() {
   const theme = useAppTheme();
   const { locale, t } = useTranslation();
+  const { height: windowHeight } = useWindowDimensions();
 
   const profile = useUserStore(selectUserProfile);
   const reloadProfile = useUserStore((s) => s.reloadProfile);
@@ -84,22 +126,22 @@ export function GardenScreenView() {
   const [isEditMode, setIsEditMode] = useState(false);
   const [resetSignal, setResetSignal] = useState(0);
   const [inventoryOpen, setInventoryOpen] = useState(false);
-  const [expandOpen, setExpandOpen] = useState(false);
   const [invTab, setInvTab] = useState<InventoryTab>('plants');
   const [invSearch, setInvSearch] = useState('');
   const [pendingPlacement, setPendingPlacement] =
     useState<PendingPlacement | null>(null);
   const [selectedItem, setSelectedItem] = useState<GardenItem | null>(null);
   const [movingItem, setMovingItem] = useState<GardenItem | null>(null);
-  const [toast, setToast] = useState<{
-    message: string;
-    tone: 'success' | 'error' | 'info';
+  const [previewCoord, setPreviewCoord] = useState<{
+    gridX: number;
+    gridY: number;
   } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const gardenWidth = profile?.gardenWidth ?? 6;
   const gardenHeight = profile?.gardenHeight ?? 6;
   const nextExpansion = getNextGardenExpansionTier(gardenWidth);
+  const canvasHeight = Math.min(Math.max(Math.round(windowHeight * 0.46), 340), 460);
 
   const placedPlantIdSet = useMemo(
     () =>
@@ -147,70 +189,128 @@ export function GardenScreenView() {
       });
   }, [inventoryItems, gardenItems, invTab, locale, invSearch]);
 
+  const placementPreview: GardenPlacementPreview | null = useMemo(() => {
+    if (!isEditMode || !previewCoord) return null;
+
+    if (movingItem) {
+      const valid = isFootprintPlacementValid(
+        previewCoord.gridX,
+        previewCoord.gridY,
+        movingItem.footprintWidth,
+        movingItem.footprintHeight,
+        gardenWidth,
+        gardenHeight,
+        gardenItems,
+        movingItem.id,
+      );
+      return {
+        itemKind: movingItem.itemKind,
+        referenceId: movingItem.referenceId,
+        gridX: previewCoord.gridX,
+        gridY: previewCoord.gridY,
+        footprintWidth: movingItem.footprintWidth,
+        footprintHeight: movingItem.footprintHeight,
+        isValid: valid,
+        ignoreGardenItemId: movingItem.id,
+      };
+    }
+
+    if (pendingPlacement) {
+      const valid = isFootprintPlacementValid(
+        previewCoord.gridX,
+        previewCoord.gridY,
+        pendingPlacement.width,
+        pendingPlacement.height,
+        gardenWidth,
+        gardenHeight,
+        gardenItems,
+      );
+      return {
+        itemKind: pendingPlacement.kind,
+        referenceId:
+          pendingPlacement.kind === 'plant'
+            ? pendingPlacement.plantCatalogId
+            : pendingPlacement.itemCatalogId,
+        gridX: previewCoord.gridX,
+        gridY: previewCoord.gridY,
+        footprintWidth: pendingPlacement.width,
+        footprintHeight: pendingPlacement.height,
+        isValid: valid,
+      };
+    }
+
+    return null;
+  }, [
+    isEditMode,
+    previewCoord,
+    movingItem,
+    pendingPlacement,
+    gardenWidth,
+    gardenHeight,
+    gardenItems,
+  ]);
+
   const syncGardenAndInventory = async () => {
     await Promise.all([reloadGarden(), reloadInventory()]);
   };
 
-  const handleTapTile = async (gridX: number, gridY: number) => {
+  const cancelPreviewState = () => {
+    setPendingPlacement(null);
+    setMovingItem(null);
+    setPreviewCoord(null);
+  };
+
+  // Tapping a tile updates only the transient preview coordinate; SQLite writes happen on Confirm.
+  const handleTapTile = (gridX: number, gridY: number) => {
     if (!isEditMode || busy) return;
-
-    if (movingItem) {
-      setBusy(true);
-      try {
-        await movePlacedItemInGarden(movingItem.id, gridX, gridY);
-        await syncGardenAndInventory();
-        setMovingItem(null);
-        setSelectedItem(null);
-        setToast({ message: t('garden.movedSuccess'), tone: 'success' });
-      } catch (error) {
-        setToast({
-          message: error instanceof Error ? error.message : 'Cannot move here.',
-          tone: 'error',
-        });
-      } finally {
-        setBusy(false);
-      }
-      return;
+    if (movingItem || pendingPlacement) {
+      setPreviewCoord({ gridX, gridY });
     }
+  };
 
-    if (pendingPlacement) {
-      setBusy(true);
-      try {
+  const handleConfirmPreview = async () => {
+    if (!placementPreview || !placementPreview.isValid || busy) return;
+    setBusy(true);
+    try {
+      if (movingItem) {
+        await movePlacedItemInGarden(
+          movingItem.id,
+          placementPreview.gridX,
+          placementPreview.gridY,
+        );
+        await syncGardenAndInventory();
+        cancelPreviewState();
+        setSelectedItem(null);
+        popupApi.success(t('garden.movedSuccess'));
+      } else if (pendingPlacement) {
         await placeOwnedItemInGarden(
           pendingPlacement.kind === 'plant'
             ? {
                 itemKind: 'plant',
                 referenceId: pendingPlacement.plantCatalogId,
                 userPlantId: pendingPlacement.userPlantId,
-                gridX,
-                gridY,
+                gridX: placementPreview.gridX,
+                gridY: placementPreview.gridY,
               }
             : {
                 itemKind: 'item',
                 referenceId: pendingPlacement.itemCatalogId,
-                gridX,
-                gridY,
+                gridX: placementPreview.gridX,
+                gridY: placementPreview.gridY,
               },
         );
         await syncGardenAndInventory();
-        setPendingPlacement(null);
-        setToast({ message: t('garden.placedSuccess'), tone: 'success' });
-      } catch (error) {
-        setToast({
-          message: error instanceof Error ? error.message : 'Cannot place here.',
-          tone: 'error',
-        });
-      } finally {
-        setBusy(false);
+        cancelPreviewState();
+        popupApi.success(t('garden.placedSuccess'));
       }
+    } catch (error) {
+      popupApi.error(mapErrorToFriendlyMessage(error, locale));
+    } finally {
+      setBusy(false);
     }
   };
 
   const handleSelectGardenItem = (item: GardenItem) => {
-    if (!isEditMode) {
-      setSelectedItem(item);
-      return;
-    }
     if (movingItem || pendingPlacement) return;
     setSelectedItem(item);
   };
@@ -222,12 +322,9 @@ export function GardenScreenView() {
       const updated = await rotatePlacedItemInGarden(selectedItem.id);
       await reloadGarden();
       setSelectedItem(updated);
-      setToast({ message: t('garden.rotatedSuccess'), tone: 'success' });
+      popupApi.success(t('garden.rotatedSuccess'));
     } catch (error) {
-      setToast({
-        message: error instanceof Error ? error.message : 'Cannot rotate item.',
-        tone: 'error',
-      });
+      popupApi.error(mapErrorToFriendlyMessage(error, locale));
     } finally {
       setBusy(false);
     }
@@ -240,37 +337,40 @@ export function GardenScreenView() {
       await storePlacedItemToInventory(selectedItem.id);
       await syncGardenAndInventory();
       setSelectedItem(null);
-      setToast({ message: t('garden.storedSuccess'), tone: 'info' });
+      popupApi.info(t('garden.storedSuccess'));
     } catch (error) {
-      setToast({
-        message: error instanceof Error ? error.message : 'Unable to store item.',
-        tone: 'error',
-      });
+      popupApi.error(mapErrorToFriendlyMessage(error, locale));
     } finally {
       setBusy(false);
     }
   };
 
-  const handleExpandGarden = async () => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const result = await expandGarden();
-      await Promise.all([reloadProfile(), reloadWallet()]);
-      setExpandOpen(false);
-      setResetSignal((s) => s + 1);
-      setToast({
-        message: t('garden.expandSuccess', { size: result.profile.gardenWidth }),
-        tone: 'success',
-      });
-    } catch (error) {
-      setToast({
-        message: error instanceof Error ? error.message : 'Cannot expand garden.',
-        tone: 'error',
-      });
-    } finally {
-      setBusy(false);
-    }
+  const handlePromptExpand = () => {
+    if (!nextExpansion || busy) return;
+    popupApi.confirm({
+      title: t('garden.expandTitle'),
+      message: t('garden.expandBody', {
+        size: nextExpansion.size,
+        cost: nextExpansion.costLeaf,
+        level: nextExpansion.requiredLevel,
+      }),
+      confirmLabel: t('common.confirm'),
+      onConfirm: async () => {
+        setBusy(true);
+        try {
+          const result = await expandGarden();
+          await Promise.all([reloadProfile(), reloadWallet()]);
+          setResetSignal((s) => s + 1);
+          popupApi.success(
+            t('garden.expandSuccess', { size: result.profile.gardenWidth }),
+          );
+        } catch (error) {
+          popupApi.error(mapErrorToFriendlyMessage(error, locale));
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
   };
 
   const selectedItemLabel = selectedItem
@@ -279,8 +379,14 @@ export function GardenScreenView() {
       : getLocalizedItemName(selectedItem.referenceId, locale)
     : '';
 
+  const previewTargetName = pendingPlacement
+    ? pendingPlacement.name
+    : movingItem
+      ? selectedItemLabel
+      : '';
+
   return (
-    <Screen contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}>
+    <Screen contentContainerStyle={[styles.container, { gap: theme.spacing.sm }]}>
       <AppHeader
         title={t('garden.title')}
         subtitle={t('garden.sizeLabel', {
@@ -290,87 +396,102 @@ export function GardenScreenView() {
         rightSlot={<CurrencyDisplay />}
       />
 
-      {toast ? (
-        <Toast
-          message={toast.message}
-          tone={toast.tone}
-          onDismiss={() => setToast(null)}
+      {/* Hero Isometric Garden Viewport */}
+      <View style={styles.viewportWrapper}>
+        <IsometricGardenCanvas
+          gardenWidth={gardenWidth}
+          gardenHeight={gardenHeight}
+          viewportHeight={canvasHeight}
+          gardenItems={gardenItems}
+          plantCatalog={plantCatalog}
+          isEditMode={isEditMode}
+          selectedGardenItemId={selectedItem?.id ?? null}
+          placementPreview={placementPreview}
+          onTapTile={handleTapTile}
+          onSelectGardenItem={handleSelectGardenItem}
+          resetSignal={resetSignal}
         />
-      ) : null}
 
-      <View style={[styles.modeRow, { gap: theme.spacing.xs }]}>
-        <Chip
-          label={isEditMode ? t('garden.doneEditing') : t('garden.editGarden')}
-          selected={isEditMode}
-          onPress={() => {
-            setIsEditMode((prev) => !prev);
-            setPendingPlacement(null);
-            setMovingItem(null);
-            setSelectedItem(null);
-          }}
-        />
-        <Chip
-          label={t('garden.resetCamera')}
-          onPress={() => setResetSignal((s) => s + 1)}
-        />
-        {nextExpansion ? (
-          <Chip
-            label={`${t('garden.expand')} (${nextExpansion.size}×${nextExpansion.size})`}
-            tone="primary"
-            onPress={() => setExpandOpen(true)}
+        {/* Unobtrusive floating camera controls */}
+        <View style={styles.floatingCameraRow}>
+          <Button
+            label={t('garden.resetCamera')}
+            variant="secondary"
+            onPress={() => setResetSignal((s) => s + 1)}
+            style={styles.floatingBtn}
           />
-        ) : null}
+          {nextExpansion ? (
+            <Button
+              label={`${t('garden.expand')} ${nextExpansion.size}×${nextExpansion.size}`}
+              variant="outline"
+              onPress={handlePromptExpand}
+              style={[
+                styles.floatingBtn,
+                { backgroundColor: theme.colors.surfaceElevated },
+              ]}
+            />
+          ) : null}
+        </View>
       </View>
 
-      {isEditMode ? (
-        <Card variant="muted" padding="sm">
-          <View style={styles.editHintRow}>
+      {/* Preview-Confirm Action Bar (during placement or move) */}
+      {isEditMode && placementPreview ? (
+        <Card variant="elevated" padding="sm" style={{ gap: theme.spacing.xs }}>
+          <View style={styles.previewHeaderRow}>
             <Text variant="caption" color="textSecondary" style={styles.hintText}>
-              {pendingPlacement
-                ? t('garden.tapTileHint', { name: pendingPlacement.name })
-                : movingItem
-                  ? t('garden.moveHint', { name: selectedItemLabel })
-                  : t('garden.selectItemHint')}
+              {t('garden.previewHint', { name: previewTargetName })}
             </Text>
-            {pendingPlacement || movingItem ? (
-              <Button
-                label={t('garden.cancelPlacement')}
-                variant="ghost"
-                onPress={() => {
-                  setPendingPlacement(null);
-                  setMovingItem(null);
-                }}
-              />
-            ) : null}
+            <StatusBadge
+              label={
+                placementPreview.isValid
+                  ? t('garden.validPosition')
+                  : t('garden.invalidPosition')
+              }
+              tone={placementPreview.isValid ? 'success' : 'error'}
+            />
           </View>
+          <View style={[styles.actionsRow, { gap: theme.spacing.xs }]}>
+            <Button
+              label={t('common.cancel')}
+              variant="outline"
+              disabled={busy}
+              onPress={cancelPreviewState}
+              style={styles.actionButton}
+            />
+            <Button
+              label={
+                movingItem ? t('garden.confirmMove') : t('garden.confirmPlace')
+              }
+              variant="primary"
+              disabled={!placementPreview.isValid || busy}
+              loading={busy}
+              onPress={() => {
+                void handleConfirmPreview();
+              }}
+              style={styles.actionButton}
+            />
+          </View>
+        </Card>
+      ) : isEditMode ? (
+        <Card variant="muted" padding="sm">
+          <Text variant="caption" color="textSecondary">
+            {t('garden.selectItemHint')}
+          </Text>
         </Card>
       ) : null}
 
-      <IsometricGardenCanvas
-        gardenWidth={gardenWidth}
-        gardenHeight={gardenHeight}
-        gardenItems={gardenItems}
-        plantCatalog={plantCatalog}
-        isEditMode={isEditMode}
-        selectedGardenItemId={selectedItem?.id ?? null}
-        pendingPlacementFootprint={
-          pendingPlacement
-            ? { width: pendingPlacement.width, height: pendingPlacement.height }
-            : movingItem
-              ? {
-                  width: movingItem.footprintWidth,
-                  height: movingItem.footprintHeight,
-                }
-              : null
-        }
-        onTapTile={(x, y) => {
-          void handleTapTile(x, y);
-        }}
-        onSelectGardenItem={handleSelectGardenItem}
-        resetSignal={resetSignal}
-      />
-
+      {/* Primary Garden Controls */}
       <View style={[styles.actionsRow, { gap: theme.spacing.xs }]}>
+        <Button
+          label={isEditMode ? t('garden.doneEditing') : t('garden.editGarden')}
+          variant={isEditMode ? 'secondary' : 'outline'}
+          onPress={() => {
+            setIsEditMode((prev) => !prev);
+            cancelPreviewState();
+            setSelectedItem(null);
+          }}
+          style={styles.actionButton}
+        />
         <Button
           label={t('garden.inventory')}
           variant="primary"
@@ -379,22 +500,22 @@ export function GardenScreenView() {
         />
         <Button
           label={t('garden.shop')}
-          variant="secondary"
+          variant="outline"
           onPress={() => router.push('/shop')}
           style={styles.actionButton}
         />
       </View>
 
       {gardenItems.length === 0 ? (
-        <Card variant="muted" style={{ gap: theme.spacing.xs }}>
-          <Text variant="subheading">{t('garden.emptyTitle')}</Text>
-          <Text variant="body" color="textSecondary">
+        <Card variant="muted" padding="sm" style={{ gap: theme.spacing.xxs }}>
+          <Text variant="bodyStrong">{t('garden.emptyTitle')}</Text>
+          <Text variant="caption" color="textSecondary">
             {t('garden.emptyBody')}
           </Text>
         </Card>
       ) : null}
 
-      {/* Selected Placed Item Sheet */}
+      {/* Selected Placed Item Sheet (no raw grid coordinates exposed) */}
       <ModalSheet
         visible={selectedItem !== null && !movingItem}
         title={selectedItemLabel}
@@ -402,10 +523,10 @@ export function GardenScreenView() {
       >
         {selectedItem ? (
           <View style={{ gap: theme.spacing.sm }}>
-            <Text variant="caption" color="textSecondary">
-              ({selectedItem.gridX}, {selectedItem.gridY}) ·{' '}
-              {selectedItem.footprintWidth}×{selectedItem.footprintHeight}
-            </Text>
+            <StatusBadge
+              label={`${selectedItem.footprintWidth} × ${selectedItem.footprintHeight}`}
+              tone="neutral"
+            />
             <View style={[styles.actionsRow, { gap: theme.spacing.xs }]}>
               <Button
                 label={t('garden.moveAction')}
@@ -413,6 +534,10 @@ export function GardenScreenView() {
                 onPress={() => {
                   setIsEditMode(true);
                   setMovingItem(selectedItem);
+                  setPreviewCoord({
+                    gridX: selectedItem.gridX,
+                    gridY: selectedItem.gridY,
+                  });
                 }}
                 style={styles.actionButton}
               />
@@ -441,29 +566,21 @@ export function GardenScreenView() {
         ) : null}
       </ModalSheet>
 
-      {/* Functional Inventory Sheet */}
+      {/* Functional Inventory Sheet with CategoryTabs */}
       <ModalSheet
         visible={inventoryOpen}
         title={t('garden.inventoryTitle')}
         onClose={() => setInventoryOpen(false)}
       >
-        <View style={[styles.modeRow, { gap: theme.spacing.xs }]}>
-          <Chip
-            label={t('garden.invTabPlants')}
-            selected={invTab === 'plants'}
-            onPress={() => setInvTab('plants')}
-          />
-          <Chip
-            label={t('garden.invTabDecorations')}
-            selected={invTab === 'decorations'}
-            onPress={() => setInvTab('decorations')}
-          />
-          <Chip
-            label={t('garden.invTabTerrain')}
-            selected={invTab === 'terrain'}
-            onPress={() => setInvTab('terrain')}
-          />
-        </View>
+        <CategoryTabs
+          tabs={[
+            { value: 'plants', label: t('garden.invTabPlants') },
+            { value: 'decorations', label: t('garden.invTabDecorations') },
+            { value: 'terrain', label: t('garden.invTabTerrain') },
+          ]}
+          value={invTab}
+          onChange={setInvTab}
+        />
 
         <TextInput
           value={invSearch}
@@ -508,6 +625,8 @@ export function GardenScreenView() {
                         variant="primary"
                         onPress={() => {
                           setIsEditMode(true);
+                          setMovingItem(null);
+                          setSelectedItem(null);
                           setPendingPlacement({
                             kind: 'plant',
                             userPlantId: plant.id,
@@ -516,6 +635,15 @@ export function GardenScreenView() {
                             width: 1,
                             height: 1,
                           });
+                          setPreviewCoord(
+                            findFirstValidSpot(
+                              1,
+                              1,
+                              gardenWidth,
+                              gardenHeight,
+                              gardenItems,
+                            ),
+                          );
                           setInventoryOpen(false);
                         }}
                       />
@@ -545,14 +673,27 @@ export function GardenScreenView() {
                       label={t('garden.placeAction')}
                       variant="primary"
                       onPress={() => {
+                        const w = spec?.gridWidth ?? 1;
+                        const h = spec?.gridHeight ?? 1;
                         setIsEditMode(true);
+                        setMovingItem(null);
+                        setSelectedItem(null);
                         setPendingPlacement({
                           kind: 'item',
                           itemCatalogId: inv.referenceId,
                           name,
-                          width: spec?.gridWidth ?? 1,
-                          height: spec?.gridHeight ?? 1,
+                          width: w,
+                          height: h,
                         });
+                        setPreviewCoord(
+                          findFirstValidSpot(
+                            w,
+                            h,
+                            gardenWidth,
+                            gardenHeight,
+                            gardenItems,
+                          ),
+                        );
                         setInventoryOpen(false);
                       }}
                     />
@@ -562,37 +703,6 @@ export function GardenScreenView() {
             )}
           </View>
         </ScrollView>
-      </ModalSheet>
-
-      {/* Garden Expansion Modal */}
-      <ModalSheet
-        visible={expandOpen}
-        title={t('garden.expandTitle')}
-        onClose={() => setExpandOpen(false)}
-      >
-        {nextExpansion ? (
-          <>
-            <Text variant="body" color="textSecondary">
-              {t('garden.expandBody', {
-                size: nextExpansion.size,
-                cost: nextExpansion.costLeaf,
-                level: nextExpansion.requiredLevel,
-              })}
-            </Text>
-            <Button
-              label={t('common.confirm')}
-              loading={busy}
-              fullWidth
-              onPress={() => {
-                void handleExpandGarden();
-              }}
-            />
-          </>
-        ) : (
-          <Text variant="body" color="textSecondary">
-            {t('garden.expandMax')}
-          </Text>
-        )}
       </ModalSheet>
     </Screen>
   );
@@ -605,12 +715,22 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingBottom: 24,
   },
-  modeRow: {
+  viewportWrapper: {
     width: '100%',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    position: 'relative',
   },
-  editHintRow: {
+  floatingCameraRow: {
+    position: 'absolute',
+    right: 10,
+    bottom: 10,
+    flexDirection: 'row',
+    gap: 6,
+  },
+  floatingBtn: {
+    minHeight: 38,
+    paddingHorizontal: 10,
+  },
+  previewHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

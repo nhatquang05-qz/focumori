@@ -8,6 +8,8 @@ import {
   Chip,
   EmptyState,
   Screen,
+  SegmentedControl,
+  StatusBadge,
   Text,
 } from '@/components/ui';
 import { getDatabase, getFocusSessionsPaginated } from '@/database';
@@ -91,23 +93,15 @@ export default function FocusHistoryScreen() {
           <View style={{ gap: theme.spacing.sm, marginBottom: 4 }}>
             <AppHeader title={t('profile.historyTitle')} showBack />
 
-            <View style={[styles.chipRow, { gap: theme.spacing.xs }]}>
-              <Chip
-                label={t('collection.filterAll')}
-                selected={statusFilter === 'all'}
-                onPress={() => setStatusFilter('all')}
-              />
-              <Chip
-                label={t('statistics.statusCompleted')}
-                selected={statusFilter === 'completed'}
-                onPress={() => setStatusFilter('completed')}
-              />
-              <Chip
-                label={t('statistics.statusCancelled')}
-                selected={statusFilter === 'cancelled'}
-                onPress={() => setStatusFilter('cancelled')}
-              />
-            </View>
+            <SegmentedControl
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={[
+                { value: 'all', label: t('collection.filterAll') },
+                { value: 'completed', label: t('statistics.statusCompleted') },
+                { value: 'cancelled', label: t('statistics.statusCancelled') },
+              ]}
+            />
 
             <View style={[styles.chipRow, { gap: theme.spacing.xs }]}>
               <Chip
@@ -136,7 +130,7 @@ export default function FocusHistoryScreen() {
               <Text variant="bodyStrong" style={styles.title} numberOfLines={1}>
                 {item.title ?? t('statistics.untitledSession')}
               </Text>
-              <Chip
+              <StatusBadge
                 label={
                   item.status === 'completed'
                     ? t('statistics.statusCompleted')

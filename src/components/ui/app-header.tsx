@@ -54,16 +54,21 @@ export function AppHeader({
         ) : null}
 
         {showLogo ? (
-          <Image
-            source={focumoriAssets.branding_logo_horizontal}
-            resizeMode="contain"
-            accessibilityLabel={t('app.logoAlt')}
-            style={styles.logo}
-          />
+          <View style={styles.brandMarkRow}>
+            <Image
+              source={focumoriAssets.ui_icons_leaf}
+              resizeMode="contain"
+              accessibilityLabel={t('app.logoAlt')}
+              style={styles.brandIcon}
+            />
+            <Text variant="heading" color="primary" numberOfLines={1}>
+              {title ?? t('app.name')}
+            </Text>
+          </View>
         ) : (
           <View style={styles.titleBlock}>
             {title ? (
-              <Text variant="title" numberOfLines={1}>
+              <Text variant="heading" numberOfLines={1}>
                 {title}
               </Text>
             ) : null}
@@ -93,9 +98,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  logo: {
-    width: 118,
-    height: 44,
+  brandMarkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  brandIcon: {
+    width: 24,
+    height: 24,
   },
   titleBlock: {
     flex: 1,

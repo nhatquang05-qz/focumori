@@ -1,17 +1,17 @@
 import { useMemo, useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, TextInput, View } from 'react-native';
 
+import { mapErrorToFriendlyMessage, popupApi } from '@/components/popup';
 import {
   AppHeader,
   Button,
   Card,
-  Chip,
+  CategoryTabs,
   CurrencyDisplay,
-  ModalSheet,
   RarityBadge,
   Screen,
+  StatusBadge,
   Text,
-  Toast,
 } from '@/components/ui';
 import {
   FULL_PLANT_CATALOG_SPECS,
@@ -45,13 +45,6 @@ import { useAppTheme } from '@/theme';
 
 type ShopTab = 'plants' | 'decorations' | 'terrain' | 'expansion';
 
-interface PendingPurchase {
-  kind: 'plant' | 'item' | 'expansion';
-  id: string;
-  name: string;
-  priceText: string;
-}
-
 export default function ShopScreen() {
   const theme = useAppTheme();
   const { locale, t } = useTranslation();
@@ -64,12 +57,8 @@ export default function ShopScreen() {
   const reloadInventory = useInventoryStore((s) => s.reloadInventory);
 
   const [tab, setTab] = useState<ShopTab>('plants');
-  const [pending, setPending] = useState<PendingPurchase | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const [busy, setBusy] = useState(false);
-  const [toast, setToast] = useState<{
-    message: string;
-    tone: 'success' | 'error';
-  } | null>(null);
 
   const unlockedSet = useMemo(
     () => new Set(unlockedSpecies.map((u) => u.plantCatalogId)),
@@ -86,52 +75,90 @@ export default function ShopScreen() {
     return parts.join(' · ') || '0';
   };
 
-  const handleConfirmPurchase = async () => {
-    if (!pending || busy) return;
-    setBusy(true);
-    try {
-      if (pending.kind === 'plant') {
-        await unlockPlantSpecies(pending.id);
-        await Promise.all([reloadGarden(), reloadWallet()]);
-        setToast({
-          message: t('shop.unlockSuccess', { name: pending.name }),
-          tone: 'success',
-        });
-      } else if (pending.kind === 'item') {
-        await purchaseGardenItem(pending.id);
-        await Promise.all([reloadInventory(), reloadWallet()]);
-        setToast({
-          message: t('shop.purchaseSuccess', { name: pending.name }),
-          tone: 'success',
-        });
-      } else {
-        const result = await expandGarden();
-        await Promise.all([reloadProfile(), reloadWallet()]);
-        setToast({
-          message: t('garden.expandSuccess', {
-            size: result.profile.gardenWidth,
-          }),
-          tone: 'success',
-        });
-      }
-      setPending(null);
-    } catch (error) {
-      setToast({
-        message: error instanceof Error ? error.message : 'Purchase failed.',
-        tone: 'error',
-      });
-      setPending(null);
-    } finally {
-      setBusy(false);
-    }
+  const confirmPurchase = (params: {
+    kind: 'plant' | 'item' | 'expansion';
+    id: string;
+    name: string;
+    priceText: string;
+    plantSlug?: string;
+  }) => {
+    if (busy) return;
+    popupApi.confirm({
+      title: t('shop.confirmTitle'),
+      message: t('shop.confirmBody', {
+        price: params.priceText,
+        name: params.name,
+      }),
+      confirmLabel: t('common.confirm'),
+      onConfirm: async () => {
+        setBusy(true);
+        try {
+          if (params.kind === 'plant') {
+            await unlockPlantSpecies(params.id);
+            await Promise.all([reloadGarden(), reloadWallet()]);
+            popupApi.celebrate({
+              kind: 'plant_unlock',
+              title: params.name,
+              subtitle: t('shop.unlockSuccess', { name: params.name }),
+              badgeText: t('common.unlocked'),
+              imageSource: params.plantSlug
+                ? getPlantPreviewImage(params.plantSlug)
+                : undefined,
+            });
+          } else if (params.kind === 'item') {
+            await purchaseGardenItem(params.id);
+            await Promise.all([reloadInventory(), reloadWallet()]);
+            popupApi.success(
+              t('shop.purchaseSuccess', { name: params.name }),
+            );
+          } else {
+            const result = await expandGarden();
+            await Promise.all([reloadProfile(), reloadWallet()]);
+            popupApi.success(
+              t('garden.expandSuccess', { size: result.profile.gardenWidth }),
+            );
+          }
+        } catch (error) {
+          popupApi.error(mapErrorToFriendlyMessage(error, locale));
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
   };
 
-  const unlockablePlants = FULL_PLANT_CATALOG_SPECS.filter((p) => !p.isStarter);
-  const decorations = GARDEN_ITEM_CATALOG_SPECS.filter(
-    (i) => i.itemType === 'decoration',
+  const query = searchQuery.trim().toLowerCase();
+
+  const unlockablePlants = useMemo(
+    () =>
+      FULL_PLANT_CATALOG_SPECS.filter((p) => {
+        if (p.isStarter) return false;
+        if (!query) return true;
+        return getLocalizedPlantName(p.slug, locale)
+          .toLowerCase()
+          .includes(query);
+      }),
+    [locale, query],
   );
-  const terrainItems = GARDEN_ITEM_CATALOG_SPECS.filter(
-    (i) => i.itemType === 'path' || i.itemType === 'tile',
+
+  const decorations = useMemo(
+    () =>
+      GARDEN_ITEM_CATALOG_SPECS.filter((i) => {
+        if (i.itemType !== 'decoration') return false;
+        if (!query) return true;
+        return getLocalizedItemName(i.id, locale).toLowerCase().includes(query);
+      }),
+    [locale, query],
+  );
+
+  const terrainItems = useMemo(
+    () =>
+      GARDEN_ITEM_CATALOG_SPECS.filter((i) => {
+        if (i.itemType !== 'path' && i.itemType !== 'tile') return false;
+        if (!query) return true;
+        return getLocalizedItemName(i.id, locale).toLowerCase().includes(query);
+      }),
+    [locale, query],
   );
 
   return (
@@ -142,36 +169,37 @@ export default function ShopScreen() {
         rightSlot={<CurrencyDisplay />}
       />
 
-      {toast ? (
-        <Toast
-          message={toast.message}
-          tone={toast.tone}
-          onDismiss={() => setToast(null)}
+      <CategoryTabs
+        scrollable
+        tabs={[
+          { value: 'plants', label: t('shop.tabPlants') },
+          { value: 'decorations', label: t('shop.tabDecorations') },
+          { value: 'terrain', label: t('shop.tabTerrain') },
+          { value: 'expansion', label: t('shop.tabExpansion') },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+
+      {tab !== 'expansion' ? (
+        <TextInput
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder={t('common.searchPlaceholder')}
+          placeholderTextColor={theme.colors.textMuted}
+          style={[
+            styles.searchInput,
+            theme.typography.body,
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.border,
+              color: theme.colors.textPrimary,
+              borderRadius: theme.radii.md,
+              paddingHorizontal: theme.spacing.sm,
+            },
+          ]}
         />
       ) : null}
-
-      <View style={[styles.tabRow, { gap: theme.spacing.xs }]}>
-        <Chip
-          label={t('shop.tabPlants')}
-          selected={tab === 'plants'}
-          onPress={() => setTab('plants')}
-        />
-        <Chip
-          label={t('shop.tabDecorations')}
-          selected={tab === 'decorations'}
-          onPress={() => setTab('decorations')}
-        />
-        <Chip
-          label={t('shop.tabTerrain')}
-          selected={tab === 'terrain'}
-          onPress={() => setTab('terrain')}
-        />
-        <Chip
-          label={t('shop.tabExpansion')}
-          selected={tab === 'expansion'}
-          onPress={() => setTab('expansion')}
-        />
-      </View>
 
       {tab === 'plants' ? (
         <View style={{ width: '100%', gap: theme.spacing.sm }}>
@@ -195,26 +223,34 @@ export default function ShopScreen() {
                     <Text variant="bodyStrong">{name}</Text>
                     <View style={styles.metaRow}>
                       <RarityBadge rarity={plant.rarity} />
-                      <Text variant="caption" color="textMuted">
-                        {t('common.levelReq', { level: plant.requiredLevel })}
-                      </Text>
+                      <StatusBadge
+                        label={t('common.levelReq', {
+                          level: plant.requiredLevel,
+                        })}
+                        tone={levelLocked ? 'warning' : 'neutral'}
+                      />
                     </View>
                     <Text variant="caption" color="textSecondary" numberOfLines={2}>
                       {getLocalizedPlantDescription(plant.slug, locale)}
                     </Text>
                   </View>
                   {isUnlocked ? (
-                    <Chip label={t('shop.alreadyUnlocked')} tone="success" />
+                    <StatusBadge
+                      label={t('shop.alreadyUnlocked')}
+                      tone="success"
+                    />
                   ) : (
                     <Button
                       label={priceText}
                       variant={levelLocked ? 'outline' : 'primary'}
+                      disabled={busy}
                       onPress={() =>
-                        setPending({
+                        confirmPurchase({
                           kind: 'plant',
                           id: plant.id,
                           name,
                           priceText,
+                          plantSlug: plant.slug,
                         })
                       }
                     />
@@ -242,10 +278,10 @@ export default function ShopScreen() {
                     <Text variant="bodyStrong">{name}</Text>
                     <View style={styles.metaRow}>
                       <RarityBadge rarity={item.rarity} />
-                      <Text variant="caption" color="textMuted">
-                        {item.gridWidth}×{item.gridHeight} ·{' '}
-                        {t('common.levelReq', { level: item.requiredLevel })}
-                      </Text>
+                      <StatusBadge
+                        label={`${item.gridWidth}×${item.gridHeight} · ${t('common.levelReq', { level: item.requiredLevel })}`}
+                        tone={levelLocked ? 'warning' : 'neutral'}
+                      />
                     </View>
                     <Text variant="caption" color="textSecondary" numberOfLines={2}>
                       {getLocalizedItemDescription(item.id, locale)}
@@ -254,8 +290,9 @@ export default function ShopScreen() {
                   <Button
                     label={priceText}
                     variant={levelLocked ? 'outline' : 'primary'}
+                    disabled={busy}
                     onPress={() =>
-                      setPending({
+                      confirmPurchase({
                         kind: 'item',
                         id: item.id,
                         name,
@@ -286,13 +323,14 @@ export default function ShopScreen() {
                     </Text>
                   </View>
                   {isOwned ? (
-                    <Chip label={t('common.unlocked')} tone="success" />
+                    <StatusBadge label={t('common.unlocked')} tone="success" />
                   ) : isNext ? (
                     <Button
                       label={priceText}
                       variant="primary"
+                      disabled={busy}
                       onPress={() =>
-                        setPending({
+                        confirmPurchase({
                           kind: 'expansion',
                           id: `tier-${tier.size}`,
                           name: `${tier.size} × ${tier.size}`,
@@ -301,7 +339,7 @@ export default function ShopScreen() {
                       }
                     />
                   ) : (
-                    <Chip label={priceText} tone="neutral" />
+                    <StatusBadge label={priceText} tone="neutral" />
                   )}
                 </View>
               </Card>
@@ -309,40 +347,6 @@ export default function ShopScreen() {
           })}
         </View>
       )}
-
-      <ModalSheet
-        visible={pending !== null}
-        title={t('shop.confirmTitle')}
-        onClose={() => setPending(null)}
-      >
-        {pending ? (
-          <>
-            <Text variant="body" color="textSecondary">
-              {t('shop.confirmBody', {
-                price: pending.priceText,
-                name: pending.name,
-              })}
-            </Text>
-            <View style={[styles.confirmRow, { gap: theme.spacing.xs }]}>
-              <Button
-                label={t('common.cancel')}
-                variant="outline"
-                onPress={() => setPending(null)}
-                style={styles.confirmBtn}
-              />
-              <Button
-                label={t('common.confirm')}
-                variant="primary"
-                loading={busy}
-                onPress={() => {
-                  void handleConfirmPurchase();
-                }}
-                style={styles.confirmBtn}
-              />
-            </View>
-          </>
-        ) : null}
-      </ModalSheet>
     </Screen>
   );
 }
@@ -354,33 +358,28 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingBottom: 24,
   },
-  tabRow: {
+  searchInput: {
     width: '100%',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    minHeight: 48,
+    borderWidth: 1,
   },
   itemRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
   thumb: {
-    width: 52,
-    height: 52,
+    width: 60,
+    height: 60,
   },
   itemInfo: {
     flex: 1,
-    gap: 3,
+    gap: 4,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 6,
-  },
-  confirmRow: {
-    flexDirection: 'row',
-  },
-  confirmBtn: {
-    flex: 1,
   },
 });

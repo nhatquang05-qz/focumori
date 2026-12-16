@@ -5,6 +5,7 @@ import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { PopupProvider } from '@/components/popup';
 import { bootstrapApplication } from '@/services/app-bootstrap';
 import { useAppTheme } from '@/theme';
 
@@ -31,6 +32,7 @@ function RootNavigator() {
         <Stack.Screen name="plant/[id]" />
         <Stack.Screen name="dev-asset-review" />
       </Stack>
+      <PopupProvider />
     </>
   );
 }

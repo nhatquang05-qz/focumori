@@ -1,20 +1,30 @@
 import { useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { focumoriAssets } from '@/assets/focumori';
+import { mapErrorToFriendlyMessage, popupApi } from '@/components/popup';
 import {
   AppHeader,
   Button,
-  Chip,
   CurrencyDisplay,
   ModalSheet,
   ProgressBar,
+  RadioOption,
   RarityBadge,
   Screen,
+  SelectionRow,
+  StatusBadge,
   Text,
-  Toast,
 } from '@/components/ui';
 import {
   getLocalizedPlantDescription,
@@ -88,6 +98,14 @@ const MODE_OPTIONS: readonly {
   { mode: 'stopwatch', labelKey: 'focus.modeStopwatch', defaultMinutes: null },
 ];
 
+type ActiveConfigSheet =
+  | null
+  | 'mode'
+  | 'category'
+  | 'plant'
+  | 'details'
+  | 'ambient';
+
 export function FocusScreenView() {
   const theme = useAppTheme();
   const { locale, t } = useTranslation();
@@ -150,9 +168,7 @@ export function FocusScreenView() {
         ? [settings.ambientSoundId as AmbientSoundId]
         : [],
   );
-  const [plantSheetOpen, setPlantSheetOpen] = useState(false);
-  const [ambientSheetOpen, setAmbientSheetOpen] = useState(false);
-  const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
+  const [activeSheet, setActiveSheet] = useState<ActiveConfigSheet>(null);
   const [fullscreenMode, setFullscreenMode] = useState(false);
   const [scheduledNotifId, setScheduledNotifId] = useState<string | null>(null);
 
@@ -174,7 +190,21 @@ export function FocusScreenView() {
   const ambientVolume = settings?.ambientVolume ?? 0.5;
   const reduceMotionPref = settings?.reduceMotionEnabled ?? false;
 
-  // Keep screen awake during running focus sessions if enabled in settings.
+  // Surface store errors via floating overlay popup instead of inline layout-shifting banners.
+  useEffect(() => {
+    if (operationError) {
+      popupApi.error(mapErrorToFriendlyMessage(operationError, locale));
+      clearError();
+    }
+  }, [operationError, locale, clearError]);
+
+  useEffect(() => {
+    if (lastCancelledSession && !isSessionActive && !isBreakActive) {
+      popupApi.info(t('focus.encouragingCancelled'));
+      dismissCancelledNotice();
+    }
+  }, [lastCancelledSession, isSessionActive, isBreakActive, dismissCancelledNotice, t]);
+
   useEffect(() => {
     void setFocusKeepAwake(isRunning && keepAwakeEnabled);
     return () => {
@@ -182,7 +212,6 @@ export function FocusScreenView() {
     };
   }, [isRunning, keepAwakeEnabled]);
 
-  // Sync ambient playback with running focus state.
   useEffect(() => {
     if (isRunning && selectedAmbientIds.length > 0) {
       void setAmbientTracksPlaying(selectedAmbientIds, ambientVolume, true);
@@ -191,7 +220,6 @@ export function FocusScreenView() {
     }
   }, [isRunning, selectedAmbientIds, ambientVolume]);
 
-  // Play completion chime when a new completed session arrives.
   useEffect(() => {
     if (lastCompletedSession) {
       void playSoundCue('complete', soundEnabled);
@@ -241,9 +269,7 @@ export function FocusScreenView() {
     ? 'running'
     : isPaused || isBreakActive
       ? 'paused'
-      : lastCancelledSession
-        ? 'cancelled'
-        : 'idle';
+      : 'idle';
 
   const mascotHint = isRunning
     ? t('focus.encouragingRunning')
@@ -251,9 +277,21 @@ export function FocusScreenView() {
       ? t('focus.encouragingPaused')
       : isBreakActive
         ? t('focus.encouragingBreak')
-        : lastCancelledSession
-          ? t('focus.encouragingCancelled')
-          : t('focus.mascotHint');
+        : t('focus.mascotHint');
+
+  const modeSummaryLabel = (() => {
+    if (selectedMode === 'stopwatch') {
+      return t('focus.modeStopwatch');
+    }
+    const found = MODE_OPTIONS.find((m) => m.mode === selectedMode);
+    const modeLabel = found ? t(found.labelKey) : t('focus.modeCustom');
+    return `${modeLabel} · ${t('common.minutesShort', { count: selectedMinutes })}`;
+  })();
+
+  const ambientSummaryLabel =
+    selectedAmbientIds.length > 0
+      ? t('focus.ambientActive', { count: selectedAmbientIds.length })
+      : t('focus.ambientOff');
 
   const handleSelectMode = (mode: FocusMode, mins: number | null) => {
     setSelectedMode(mode);
@@ -299,7 +337,7 @@ export function FocusScreenView() {
         setScheduledNotifId(notifId);
       }
     } catch {
-      // Error surfaced via useFocusStore.operationError toast.
+      // Handled via operationError effect -> floating popup.
     }
   };
 
@@ -311,7 +349,7 @@ export function FocusScreenView() {
       void playSoundCue('pause', soundEnabled);
       void triggerHaptic('light', hapticsEnabled);
     } catch {
-      // Error surfaced via toast.
+      // Handled via floating popup.
     }
   };
 
@@ -338,7 +376,7 @@ export function FocusScreenView() {
         setScheduledNotifId(notifId);
       }
     } catch {
-      // Error surfaced via toast.
+      // Handled via floating popup.
     }
   };
 
@@ -347,21 +385,25 @@ export function FocusScreenView() {
       setFullscreenMode(false);
       await finishStopwatch();
     } catch {
-      // Error surfaced via toast.
+      // Handled via floating popup.
     }
   };
 
-  const handleConfirmCancel = async () => {
-    setCancelConfirmOpen(false);
+  const handlePromptCancel = () => {
     setFullscreenMode(false);
-    try {
-      await cancelScheduledNotification(scheduledNotifId);
-      setScheduledNotifId(null);
-      await cancelSession();
-      void triggerHaptic('warning', hapticsEnabled);
-    } catch {
-      // Error surfaced via toast.
-    }
+    popupApi.confirm({
+      title: t('focus.cancelConfirmTitle'),
+      message: t('focus.cancelConfirmBody'),
+      cancelLabel: t('focus.keepFocusing'),
+      confirmLabel: t('focus.cancelConfirmAction'),
+      destructive: true,
+      onConfirm: async () => {
+        await cancelScheduledNotification(scheduledNotifId);
+        setScheduledNotifId(null);
+        await cancelSession();
+        void triggerHaptic('warning', hapticsEnabled);
+      },
+    });
   };
 
   const handleStartBreak = (kind: BreakKind) => {
@@ -394,7 +436,7 @@ export function FocusScreenView() {
 
   const inputStyle = [
     styles.input,
-    theme.typography.caption,
+    theme.typography.body,
     {
       minHeight: 48,
       borderRadius: theme.radii.md,
@@ -407,56 +449,38 @@ export function FocusScreenView() {
 
   return (
     <Screen contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}>
+      {/* 1. Compact Header */}
       <AppHeader showLogo rightSlot={<CurrencyDisplay />} />
 
-      {operationError ? (
-        <Toast message={operationError} tone="error" onDismiss={clearError} />
-      ) : null}
-
-      {lastCancelledSession && !isSessionActive && !isBreakActive ? (
-        <Toast
-          message={t('focus.encouragingCancelled')}
-          tone="info"
-          onDismiss={dismissCancelledNotice}
-        />
-      ) : null}
-
-      <MascotPanel
-        greeting={t('focus.greeting', {
-          name: profile?.displayName ?? 'Gardener',
-        })}
-        hint={mascotHint}
-        mode={moriMode}
-        active={!reduceMotionPref}
-      />
-
-      {isSessionActive || isBreakActive ? (
-        <View style={[styles.statusPillRow, { gap: theme.spacing.xs }]}>
-          <Chip
-            label={
-              isStopwatchActive
-                ? t('focus.statusStopwatch')
-                : isRunning
-                  ? t('focus.statusRunning')
-                  : isPaused
-                    ? t('focus.statusPaused')
-                    : activeBreak?.kind === 'long'
-                      ? t('focus.statusBreakLong')
-                      : t('focus.statusBreakShort')
-            }
-            tone={isRunning ? 'success' : isPaused ? 'warning' : 'primary'}
-          />
-          {isSessionActive ? (
-            <Chip
-              label={t('focus.fullscreenEnter')}
-              tone="neutral"
-              onPress={() => setFullscreenMode(true)}
+      {/* 2. Hero Timer & Selected Plant */}
+      <View style={[styles.heroBlock, { gap: theme.spacing.sm }]}>
+        {isSessionActive || isBreakActive ? (
+          <View style={[styles.statusRow, { gap: theme.spacing.xs }]}>
+            <StatusBadge
+              label={
+                isStopwatchActive
+                  ? t('focus.statusStopwatch')
+                  : isRunning
+                    ? t('focus.statusRunning')
+                    : isPaused
+                      ? t('focus.statusPaused')
+                      : activeBreak?.kind === 'long'
+                        ? t('focus.statusBreakLong')
+                        : t('focus.statusBreakShort')
+              }
+              tone={isRunning ? 'success' : isPaused ? 'warning' : 'info'}
             />
-          ) : null}
-        </View>
-      ) : null}
+            {isSessionActive ? (
+              <Button
+                label={t('focus.fullscreenEnter')}
+                variant="ghost"
+                onPress={() => setFullscreenMode(true)}
+                style={styles.compactGhostBtn}
+              />
+            ) : null}
+          </View>
+        ) : null}
 
-      <View style={styles.ringSection}>
         {isBreakActive && breakSnapshot ? (
           <TimerRing
             remainingSeconds={breakSnapshot.remainingSeconds}
@@ -487,10 +511,20 @@ export function FocusScreenView() {
             tone={isPaused ? 'paused' : 'focus'}
           />
         )}
+
+        <MascotPanel
+          greeting={t('focus.greeting', {
+            name: profile?.displayName ?? 'Gardener',
+          })}
+          hint={mascotHint}
+          mode={moriMode}
+          active={!reduceMotionPref}
+        />
       </View>
 
+      {/* 3. Primary Action */}
       {isSessionActive ? (
-        <View style={[styles.activeActionsBlock, { gap: theme.spacing.xs }]}>
+        <View style={[styles.actionsBlock, { gap: theme.spacing.xs }]}>
           <View style={[styles.controlRow, { gap: theme.spacing.sm }]}>
             {isRunning ? (
               <Button
@@ -529,7 +563,7 @@ export function FocusScreenView() {
                 label={t('focus.cancelSession')}
                 variant="outline"
                 disabled={isOperating}
-                onPress={() => setCancelConfirmOpen(true)}
+                onPress={handlePromptCancel}
                 style={styles.controlButton}
               />
             )}
@@ -540,19 +574,14 @@ export function FocusScreenView() {
               label={t('focus.cancelSession')}
               variant="ghost"
               disabled={isOperating}
-              onPress={() => setCancelConfirmOpen(true)}
+              onPress={handlePromptCancel}
             />
           ) : null}
 
-          <Button
-            label={
-              selectedAmbientIds.length > 0
-                ? `${t('focus.ambientLabel')}: ${t('focus.ambientActive', { count: selectedAmbientIds.length })}`
-                : `${t('focus.ambientLabel')}: ${t('focus.ambientOff')}`
-            }
-            variant="outline"
-            fullWidth
-            onPress={() => setAmbientSheetOpen(true)}
+          <SelectionRow
+            label={t('focus.ambientLabel')}
+            value={ambientSummaryLabel}
+            onPress={() => setActiveSheet('ambient')}
           />
         </View>
       ) : isBreakActive ? (
@@ -564,146 +593,6 @@ export function FocusScreenView() {
         />
       ) : (
         <>
-          <View style={[styles.section, { gap: theme.spacing.xs }]}>
-            <Text variant="label" color="textSecondary">
-              {t('focus.modeLabel')}
-            </Text>
-            <View style={[styles.chipRow, { gap: theme.spacing.xs }]}>
-              {MODE_OPTIONS.map((opt) => (
-                <Chip
-                  key={opt.mode}
-                  label={t(opt.labelKey)}
-                  selected={selectedMode === opt.mode}
-                  onPress={() =>
-                    handleSelectMode(opt.mode, opt.defaultMinutes)
-                  }
-                />
-              ))}
-            </View>
-          </View>
-
-          {selectedMode === 'stopwatch' ? (
-            <Text variant="caption" color="textSecondary">
-              {t('focus.stopwatchHint')}
-            </Text>
-          ) : (
-            <DurationSelector
-              selectedMinutes={selectedMinutes}
-              onSelectMinutes={(mins) => {
-                setOverrideMinutes(mins);
-                if (![15, 25, 50, 90].includes(mins)) {
-                  setSelectedMode('custom');
-                }
-              }}
-            />
-          )}
-
-          <View style={[styles.section, { gap: theme.spacing.xs }]}>
-            <TextInput
-              value={taskTitle}
-              onChangeText={setTaskTitle}
-              placeholder={t('focus.taskPlaceholder')}
-              placeholderTextColor={theme.colors.textMuted}
-              maxLength={60}
-              style={inputStyle}
-            />
-            <TextInput
-              value={sessionNote}
-              onChangeText={setSessionNote}
-              placeholder={t('focus.notePlaceholder')}
-              placeholderTextColor={theme.colors.textMuted}
-              maxLength={140}
-              style={inputStyle}
-            />
-          </View>
-
-          <View style={[styles.section, { gap: theme.spacing.xs }]}>
-            <Text variant="label" color="textSecondary">
-              {t('focus.categoryLabel')}
-            </Text>
-            <View style={[styles.chipRow, { gap: theme.spacing.xs }]}>
-              {categories.map((category) => (
-                <Chip
-                  key={category.id}
-                  label={resolveCategoryLabel(category)}
-                  selected={category.id === activeCategory?.id}
-                  onPress={() => setSelectedCategoryId(category.id)}
-                />
-              ))}
-            </View>
-          </View>
-
-          <View style={[styles.section, { gap: theme.spacing.xs }]}>
-            <Text variant="label" color="textSecondary">
-              {t('focus.plantLabel')}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('focus.choosePlant')}
-              onPress={() => setPlantSheetOpen(true)}
-              style={({ pressed }) => [
-                styles.plantSelector,
-                {
-                  minHeight: theme.touchTarget.minHeight + 8,
-                  backgroundColor: pressed
-                    ? theme.colors.surfaceMuted
-                    : theme.colors.surface,
-                  borderColor: theme.colors.border,
-                  borderRadius: theme.radii.md,
-                  paddingHorizontal: theme.spacing.md,
-                  paddingVertical: theme.spacing.xs,
-                  gap: theme.spacing.sm,
-                },
-              ]}
-            >
-              <Image
-                source={getPlantPreviewImage(activePlantSlug)}
-                resizeMode="contain"
-                accessibilityIgnoresInvertColors
-                style={styles.selectorPlantImage}
-              />
-              <View style={styles.selectorText}>
-                <Text variant="bodyStrong">{activePlantName}</Text>
-                {activePlant ? <RarityBadge rarity={activePlant.rarity} /> : null}
-              </View>
-              <Text variant="heading" color="textMuted">
-                ›
-              </Text>
-            </Pressable>
-          </View>
-
-          <Button
-            label={
-              selectedAmbientIds.length > 0
-                ? `${t('focus.ambientLabel')}: ${t('focus.ambientActive', { count: selectedAmbientIds.length })}`
-                : `${t('focus.ambientLabel')}: ${t('focus.ambientOff')}`
-            }
-            variant="outline"
-            fullWidth
-            onPress={() => setAmbientSheetOpen(true)}
-          />
-
-          <View style={[styles.goalSection, { gap: theme.spacing.xs }]}>
-            <View style={styles.goalHeader}>
-              <Text variant="label" color="textSecondary">
-                {t('focus.dailyGoalTitle')}
-              </Text>
-              <Text variant="caption" color="textSecondary">
-                {t('focus.dailyGoalProgress', {
-                  completed: secondsToWholeMinutes(
-                    completedSummary.todayCompletedSeconds,
-                  ),
-                  target: secondsToWholeMinutes(dailyGoalSeconds),
-                })}
-              </Text>
-            </View>
-            <ProgressBar
-              progress={dailyGoalProgress}
-              tone="focus"
-              accessibilityLabel={t('focus.dailyGoalTitle')}
-            />
-          </View>
-
           <Button
             label={t('focus.startFocus')}
             variant="primary"
@@ -713,13 +602,82 @@ export function FocusScreenView() {
               void handleStartFocus();
             }}
           />
+
+          {/* 4. Secondary Configuration Rows (Sheet-based, calm & uncluttered) */}
+          <View style={[styles.configGroup, { gap: theme.spacing.xs }]}>
+            <SelectionRow
+              label={t('focus.modeAndDuration')}
+              value={modeSummaryLabel}
+              onPress={() => setActiveSheet('mode')}
+            />
+            <SelectionRow
+              label={t('focus.plantLabel')}
+              value={activePlantName}
+              leading={
+                <Image
+                  source={getPlantPreviewImage(activePlantSlug)}
+                  resizeMode="contain"
+                  accessibilityIgnoresInvertColors
+                  style={styles.rowThumb}
+                />
+              }
+              onPress={() => setActiveSheet('plant')}
+            />
+            <SelectionRow
+              label={t('focus.categoryLabel')}
+              value={activeCategoryLabel}
+              onPress={() => setActiveSheet('category')}
+            />
+            <SelectionRow
+              label={t('focus.sessionDetails')}
+              value={taskTitle.trim() || t('focus.noNote')}
+              onPress={() => setActiveSheet('details')}
+            />
+            <SelectionRow
+              label={t('focus.ambientLabel')}
+              value={ambientSummaryLabel}
+              onPress={() => setActiveSheet('ambient')}
+            />
+          </View>
         </>
       )}
 
-      {/* Distraction-free Full Screen Focus Modal */}
+      {/* 5. Compact Daily Goal Summary */}
+      <View
+        style={[
+          styles.goalSection,
+          {
+            backgroundColor: theme.colors.surfaceMuted,
+            borderRadius: theme.radii.md,
+            padding: theme.spacing.sm,
+            gap: theme.spacing.xs,
+          },
+        ]}
+      >
+        <View style={styles.goalHeader}>
+          <Text variant="label" color="textSecondary">
+            {t('focus.dailyGoalTitle')}
+          </Text>
+          <Text variant="caption" color="textSecondary">
+            {t('focus.dailyGoalProgress', {
+              completed: secondsToWholeMinutes(
+                completedSummary.todayCompletedSeconds,
+              ),
+              target: secondsToWholeMinutes(dailyGoalSeconds),
+            })}
+          </Text>
+        </View>
+        <ProgressBar
+          progress={dailyGoalProgress}
+          tone="focus"
+          accessibilityLabel={t('focus.dailyGoalTitle')}
+        />
+      </View>
+
+      {/* Distraction-Free Full Screen Focus Modal */}
       <Modal
         visible={fullscreenMode && isSessionActive}
-        animationType="fade"
+        animationType={reduceMotionPref ? 'none' : 'fade'}
         onRequestClose={() => setFullscreenMode(false)}
       >
         <SafeAreaView
@@ -783,8 +741,7 @@ export function FocusScreenView() {
                 if (isStopwatchActive) {
                   void handleFinishStopwatch();
                 } else {
-                  setFullscreenMode(false);
-                  setCancelConfirmOpen(true);
+                  handlePromptCancel();
                 }
               }}
               style={styles.controlButton}
@@ -793,11 +750,73 @@ export function FocusScreenView() {
         </SafeAreaView>
       </Modal>
 
-      {/* Unlocked Plant Selection Sheet */}
+      {/* Sheet: Mode & Duration */}
       <ModalSheet
-        visible={plantSheetOpen}
+        visible={activeSheet === 'mode'}
+        title={t('focus.modeAndDuration')}
+        onClose={() => setActiveSheet(null)}
+      >
+        <ScrollView style={styles.sheetScroll} showsVerticalScrollIndicator={false}>
+          <View style={{ gap: theme.spacing.sm }}>
+            <View style={{ gap: theme.spacing.xs }}>
+              {MODE_OPTIONS.map((opt) => (
+                <RadioOption
+                  key={opt.mode}
+                  label={t(opt.labelKey)}
+                  subtitle={
+                    opt.defaultMinutes !== null
+                      ? t('common.minutesShort', { count: opt.defaultMinutes })
+                      : t('focus.stopwatchHint')
+                  }
+                  selected={selectedMode === opt.mode}
+                  onPress={() => handleSelectMode(opt.mode, opt.defaultMinutes)}
+                />
+              ))}
+            </View>
+            {selectedMode !== 'stopwatch' ? (
+              <DurationSelector
+                selectedMinutes={selectedMinutes}
+                onSelectMinutes={(mins) => {
+                  setOverrideMinutes(mins);
+                  if (![15, 25, 50, 90].includes(mins)) {
+                    setSelectedMode('custom');
+                  }
+                }}
+              />
+            ) : null}
+          </View>
+        </ScrollView>
+        <Button label={t('common.done')} fullWidth onPress={() => setActiveSheet(null)} />
+      </ModalSheet>
+
+      {/* Sheet: Category */}
+      <ModalSheet
+        visible={activeSheet === 'category'}
+        title={t('focus.categoryLabel')}
+        onClose={() => setActiveSheet(null)}
+      >
+        <ScrollView style={styles.sheetScroll} showsVerticalScrollIndicator={false}>
+          <View style={{ gap: theme.spacing.xs }}>
+            {categories.map((category) => (
+              <RadioOption
+                key={category.id}
+                label={resolveCategoryLabel(category)}
+                selected={category.id === activeCategory?.id}
+                onPress={() => {
+                  setSelectedCategoryId(category.id);
+                  setActiveSheet(null);
+                }}
+              />
+            ))}
+          </View>
+        </ScrollView>
+      </ModalSheet>
+
+      {/* Sheet: Plant Selection */}
+      <ModalSheet
+        visible={activeSheet === 'plant'}
         title={t('focus.choosePlant')}
-        onClose={() => setPlantSheetOpen(false)}
+        onClose={() => setActiveSheet(null)}
       >
         <ScrollView style={styles.sheetScroll} showsVerticalScrollIndicator={false}>
           <View style={{ gap: theme.spacing.xs }}>
@@ -806,11 +825,11 @@ export function FocusScreenView() {
               return (
                 <Pressable
                   key={plant.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: isSelected }}
                   onPress={() => {
                     setSelectedPlantId(plant.id);
-                    setPlantSheetOpen(false);
+                    setActiveSheet(null);
                   }}
                   style={({ pressed }) => [
                     styles.plantOption,
@@ -851,54 +870,63 @@ export function FocusScreenView() {
         </ScrollView>
       </ModalSheet>
 
-      {/* Ambient Sound Mixer Sheet */}
+      {/* Sheet: Task Title & Note */}
       <ModalSheet
-        visible={ambientSheetOpen}
-        title={t('focus.ambientLabel')}
-        onClose={() => setAmbientSheetOpen(false)}
+        visible={activeSheet === 'details'}
+        title={t('focus.sessionDetails')}
+        onClose={() => setActiveSheet(null)}
       >
-        <View style={[styles.chipRow, { gap: theme.spacing.xs }]}>
-          {AMBIENT_SOUND_TRACKS.map((track) => (
-            <Chip
-              key={track.id}
-              label={locale === 'vi' ? track.nameVi : track.nameEn}
-              selected={selectedAmbientIds.includes(track.id)}
-              onPress={() => handleToggleAmbient(track.id)}
-            />
-          ))}
+        <View style={{ gap: theme.spacing.sm }}>
+          <TextInput
+            value={taskTitle}
+            onChangeText={setTaskTitle}
+            placeholder={t('focus.taskPlaceholder')}
+            placeholderTextColor={theme.colors.textMuted}
+            maxLength={60}
+            style={inputStyle}
+          />
+          <TextInput
+            value={sessionNote}
+            onChangeText={setSessionNote}
+            placeholder={t('focus.notePlaceholder')}
+            placeholderTextColor={theme.colors.textMuted}
+            maxLength={140}
+            style={inputStyle}
+          />
+          <Button
+            label={t('common.done')}
+            fullWidth
+            onPress={() => setActiveSheet(null)}
+          />
         </View>
-        <Button
-          label={t('common.close')}
-          fullWidth
-          onPress={() => setAmbientSheetOpen(false)}
-        />
       </ModalSheet>
 
-      {/* Cancellation Confirmation Sheet */}
+      {/* Sheet: Ambient Sound Mixer */}
       <ModalSheet
-        visible={cancelConfirmOpen}
-        title={t('focus.cancelConfirmTitle')}
-        onClose={() => setCancelConfirmOpen(false)}
+        visible={activeSheet === 'ambient'}
+        title={t('focus.ambientLabel')}
+        onClose={() => setActiveSheet(null)}
       >
-        <Text variant="body" color="textSecondary">
-          {t('focus.cancelConfirmBody')}
-        </Text>
-        <View style={[styles.controlRow, { gap: theme.spacing.xs }]}>
-          <Button
-            label={t('focus.keepFocusing')}
-            variant="outline"
-            onPress={() => setCancelConfirmOpen(false)}
-            style={styles.controlButton}
-          />
-          <Button
-            label={t('focus.cancelConfirmAction')}
-            variant="danger"
-            onPress={() => {
-              void handleConfirmCancel();
-            }}
-            style={styles.controlButton}
-          />
-        </View>
+        <ScrollView style={styles.sheetScroll} showsVerticalScrollIndicator={false}>
+          <View style={{ gap: theme.spacing.xs }}>
+            {AMBIENT_SOUND_TRACKS.map((track) => {
+              const selected = selectedAmbientIds.includes(track.id);
+              return (
+                <RadioOption
+                  key={track.id}
+                  label={locale === 'vi' ? track.nameVi : track.nameEn}
+                  selected={selected}
+                  onPress={() => handleToggleAmbient(track.id)}
+                />
+              );
+            })}
+          </View>
+        </ScrollView>
+        <Button
+          label={t('common.done')}
+          fullWidth
+          onPress={() => setActiveSheet(null)}
+        />
       </ModalSheet>
 
       {/* Completion Summary with Real Rewards */}
@@ -931,19 +959,21 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingBottom: 24,
   },
-  statusPillRow: {
+  heroBlock: {
+    width: '100%',
+    alignItems: 'center',
+  },
+  statusRow: {
     width: '100%',
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    flexWrap: 'wrap',
   },
-  ringSection: {
-    width: '100%',
-    alignItems: 'center',
-    paddingVertical: 4,
+  compactGhostBtn: {
+    minHeight: 36,
+    paddingHorizontal: 10,
   },
-  activeActionsBlock: {
+  actionsBlock: {
     width: '100%',
   },
   controlRow: {
@@ -953,21 +983,15 @@ const styles = StyleSheet.create({
   controlButton: {
     flex: 1,
   },
-  section: {
+  configGroup: {
     width: '100%',
   },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  rowThumb: {
+    width: 30,
+    height: 30,
   },
   input: {
     width: '100%',
-    borderWidth: 1,
-  },
-  plantSelector: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
     borderWidth: 1,
   },
   selectorPlantImage: {
@@ -976,7 +1000,7 @@ const styles = StyleSheet.create({
   },
   selectorText: {
     flex: 1,
-    gap: 4,
+    gap: 2,
   },
   goalSection: {
     width: '100%',

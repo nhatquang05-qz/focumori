@@ -8,8 +8,7 @@ import {
 } from 'react-native';
 
 import { focumoriAssets } from '@/assets/focumori';
-import { Chip, ErrorState, Screen, Text } from '@/components/ui';
-import { APP_META } from '@/constants/app';
+import { ErrorState, Screen, Text } from '@/components/ui';
 import { useTranslation } from '@/locales';
 import {
   bootstrapApplication,
@@ -38,10 +37,10 @@ export default function StartupGateScreen() {
   }
 
   const isError = appStatus === 'error';
-  const logoWidth = Math.min(Math.max(width - theme.spacing.xxl * 2, 200), 300);
+  const logoWidth = Math.min(Math.max(Math.round(width * 0.48), 152), 196);
 
   return (
-    <Screen contentContainerStyle={styles.scrollContent}>
+    <Screen scrollable={false} contentContainerStyle={styles.screenContent}>
       <View style={[styles.content, { gap: theme.spacing.lg }]}>
         <Image
           source={focumoriAssets.branding_logo_horizontal}
@@ -52,11 +51,11 @@ export default function StartupGateScreen() {
           style={[styles.logo, { width: logoWidth }]}
         />
 
-        <View style={[styles.textBlock, { gap: theme.spacing.xs }]}>
+        <View style={[styles.textBlock, { gap: theme.spacing.xxs }]}>
           <Text variant="subheading" color="primary" align="center">
             {t('app.slogan')}
           </Text>
-          <Text variant="body" color="textSecondary" align="center">
+          <Text variant="caption" color="textSecondary" align="center">
             {t('app.subtitle')}
           </Text>
         </View>
@@ -70,7 +69,7 @@ export default function StartupGateScreen() {
             }}
           />
         ) : (
-          <View style={[styles.loadingRow, { gap: theme.spacing.sm }]}>
+          <View style={[styles.loadingRow, { gap: theme.spacing.xs }]}>
             <ActivityIndicator size="small" color={theme.colors.primary} />
             <Text variant="caption" color="textSecondary">
               {t('app.preparingGarden')}
@@ -78,24 +77,19 @@ export default function StartupGateScreen() {
           </View>
         )}
       </View>
-
-      <Chip
-        label={t('app.versionLabel', { version: APP_META.version })}
-        tone="neutral"
-      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollContent: {
-    justifyContent: 'space-between',
-    paddingVertical: 32,
+  screenContent: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   content: {
-    flex: 1,
     width: '100%',
-    maxWidth: 420,
+    maxWidth: 360,
     justifyContent: 'center',
     alignItems: 'center',
   },

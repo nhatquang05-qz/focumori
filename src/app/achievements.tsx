@@ -2,16 +2,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
 import { focumoriAssets } from '@/assets/focumori';
+import { mapErrorToFriendlyMessage, popupApi } from '@/components/popup';
 import {
   AppHeader,
   Button,
   Card,
-  Chip,
   CurrencyDisplay,
   ProgressBar,
   Screen,
+  StatusBadge,
   Text,
-  Toast,
 } from '@/components/ui';
 import {
   claimAchievementReward,
@@ -29,10 +29,6 @@ export default function AchievementsScreen() {
 
   const [achievements, setAchievements] = useState<EvaluatedAchievement[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [toast, setToast] = useState<{
-    message: string;
-    tone: 'success' | 'error';
-  } | null>(null);
 
   const load = useCallback(async () => {
     const dash = await evaluateRewardsDashboard();
@@ -57,12 +53,9 @@ export default function AchievementsScreen() {
     try {
       await claimAchievementReward(id);
       await Promise.all([reloadWallet(), load()]);
-      setToast({ message: t('achievements.claimSuccess'), tone: 'success' });
+      popupApi.success(t('achievements.claimSuccess'));
     } catch (error) {
-      setToast({
-        message: error instanceof Error ? error.message : 'Unable to claim.',
-        tone: 'error',
-      });
+      popupApi.error(mapErrorToFriendlyMessage(error, locale));
     } finally {
       setBusyId(null);
     }
@@ -79,14 +72,6 @@ export default function AchievementsScreen() {
         showBack
         rightSlot={<CurrencyDisplay />}
       />
-
-      {toast ? (
-        <Toast
-          message={toast.message}
-          tone={toast.tone}
-          onDismiss={() => setToast(null)}
-        />
-      ) : null}
 
       <View style={[styles.list, { gap: theme.spacing.sm }]}>
         {achievements.map((item) => {
@@ -119,7 +104,7 @@ export default function AchievementsScreen() {
                   </Text>
                 </View>
                 {item.claimed ? (
-                  <Chip label={t('common.claimed')} tone="success" />
+                  <StatusBadge label={t('common.claimed')} tone="success" />
                 ) : item.unlocked ? (
                   <Button
                     label={t('common.claim')}
@@ -129,7 +114,7 @@ export default function AchievementsScreen() {
                     }}
                   />
                 ) : (
-                  <Chip label={t('common.locked')} tone="neutral" />
+                  <StatusBadge label={t('common.locked')} tone="neutral" />
                 )}
               </View>
               <ProgressBar

@@ -47,11 +47,13 @@ export function Card({
         styles.base,
         {
           backgroundColor,
-          borderColor: theme.colors.border,
+          borderColor:
+            variant === 'muted' ? 'transparent' : theme.colors.divider,
+          borderWidth: variant === 'muted' ? 0 : StyleSheet.hairlineWidth,
           borderRadius: theme.radii.lg,
           padding: paddingValue,
         },
-        variant === 'elevated' ? theme.shadows.md : theme.shadows.sm,
+        variant === 'elevated' ? theme.shadows.sm : undefined,
         style,
       ]}
       {...rest}
@@ -64,6 +66,5 @@ export function Card({
 const styles = StyleSheet.create({
   base: {
     width: '100%',
-    borderWidth: 1,
   },
 });

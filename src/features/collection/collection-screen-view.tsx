@@ -1,14 +1,19 @@
 import { useMemo, useState } from 'react';
 import { router } from 'expo-router';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 
 import {
   AppHeader,
-  Chip,
+  CategoryTabs,
   CurrencyDisplay,
   EmptyState,
+  FilterButton,
+  FilterSheet,
   ProgressBar,
+  RadioOption,
   Screen,
+  SegmentedControl,
+  SortSelector,
   Text,
 } from '@/components/ui';
 import { GARDEN_ITEM_CATALOG_SPECS } from '@/constants/balancing';
@@ -25,6 +30,16 @@ import { useAppTheme } from '@/theme';
 import type { PlantRarity } from '@/types';
 
 import {
+  countActiveCollectionFilters,
+  filterAndSortCollectionItems,
+  normalizeOwnershipForCategory,
+  type CollectionCategory,
+  type CollectionSortBy,
+  type FilterableCollectionEntry,
+  type OwnershipFilter,
+  type RarityFilter,
+} from './collection-filter-utils';
+import {
   getGardenItemImage,
   getLocalizedItemName,
   getLocalizedPlantName,
@@ -32,18 +47,9 @@ import {
 } from './plant-assets';
 import { PlantCard } from './plant-card';
 
-type CollectionCategory = 'plants' | 'decorations';
-type OwnershipFilter = 'all' | 'owned' | 'unlocked';
-type RarityFilter = 'all' | PlantRarity;
-
-interface CollectionGridItem {
-  id: string;
-  name: string;
-  rarity: PlantRarity;
+interface CollectionGridItem extends FilterableCollectionEntry {
   imageSource: ReturnType<typeof getPlantPreviewImage>;
   statusLabel: string;
-  isUnlocked: boolean;
-  isPreview: boolean;
   navigable: boolean;
 }
 
@@ -67,8 +73,16 @@ export function CollectionScreenView() {
   const inventoryItems = useInventoryStore(selectInventoryItems);
 
   const [category, setCategory] = useState<CollectionCategory>('plants');
-  const [filter, setFilter] = useState<OwnershipFilter>('all');
+  const [ownership, setOwnership] = useState<OwnershipFilter>('all');
   const [rarityFilter, setRarityFilter] = useState<RarityFilter>('all');
+  const [sortBy, setSortBy] = useState<CollectionSortBy>('default');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+
+  const handleCategoryChange = (next: CollectionCategory) => {
+    setCategory(next);
+    setOwnership((prev) => normalizeOwnershipForCategory(next, prev));
+  };
 
   const unlockedSet = useMemo(
     () => new Set(unlockedSpecies.map((u) => u.plantCatalogId)),
@@ -102,74 +116,66 @@ export function CollectionScreenView() {
   );
 
   const items = useMemo<CollectionGridItem[]>(() => {
-    if (category === 'decorations') {
-      const list = GARDEN_ITEM_CATALOG_SPECS.map((spec) => {
-        const invQty =
-          inventoryItems.find(
-            (i) => i.itemKind === 'item' && i.referenceId === spec.id,
-          )?.quantity ?? 0;
-        const placedQty = gardenItems.filter(
-          (g) => g.itemKind === 'item' && g.referenceId === spec.id,
-        ).length;
-        const totalOwned = invQty + placedQty;
-        return {
-          id: spec.id,
-          name: getLocalizedItemName(spec.id, locale),
-          rarity: spec.rarity,
-          imageSource: getGardenItemImage(spec.id),
-          statusLabel:
-            totalOwned > 0
-              ? t('collection.ownedCount', { count: totalOwned })
-              : `${spec.costLeaf} ${t('currency.leaf')}`,
-          isUnlocked: totalOwned > 0,
-          isPreview: totalOwned === 0,
-          navigable: false,
-        };
-      });
+    const rawItems: CollectionGridItem[] =
+      category === 'decorations'
+        ? GARDEN_ITEM_CATALOG_SPECS.map((spec, index) => {
+            const invQty =
+              inventoryItems.find(
+                (i) => i.itemKind === 'item' && i.referenceId === spec.id,
+              )?.quantity ?? 0;
+            const placedQty = gardenItems.filter(
+              (g) => g.itemKind === 'item' && g.referenceId === spec.id,
+            ).length;
+            const totalOwned = invQty + placedQty;
+            return {
+              id: spec.id,
+              name: getLocalizedItemName(spec.id, locale),
+              rarity: spec.rarity,
+              ownedCount: totalOwned,
+              isUnlocked: totalOwned > 0,
+              defaultOrder: index,
+              imageSource: getGardenItemImage(spec.id),
+              statusLabel:
+                totalOwned > 0
+                  ? t('collection.ownedCount', { count: totalOwned })
+                  : `${spec.costLeaf} ${t('currency.leaf')}`,
+              navigable: false,
+            };
+          })
+        : plantCatalog.map((plant, index) => {
+            const count = ownedByCatalogId.get(plant.id) ?? 0;
+            const isUnlocked = plant.isStarter || unlockedSet.has(plant.id);
+            return {
+              id: plant.id,
+              name: getLocalizedPlantName(plant.slug, locale),
+              rarity: plant.rarity,
+              ownedCount: count,
+              isUnlocked,
+              defaultOrder: index,
+              imageSource: getPlantPreviewImage(plant.slug),
+              statusLabel:
+                count > 0
+                  ? t('collection.ownedCount', { count })
+                  : isUnlocked
+                    ? t('collection.unlockedNotGrown')
+                    : t('collection.lockedLabel'),
+              navigable: true,
+            };
+          });
 
-      return list.filter((item) => {
-        if (filter === 'owned' && !item.isUnlocked) return false;
-        if (rarityFilter !== 'all' && item.rarity !== rarityFilter) return false;
-        return true;
-      });
-    }
-
-    const plantItems: CollectionGridItem[] = plantCatalog.map((plant) => {
-      const count = ownedByCatalogId.get(plant.id) ?? 0;
-      const isUnlocked = plant.isStarter || unlockedSet.has(plant.id);
-      return {
-        id: plant.id,
-        name: getLocalizedPlantName(plant.slug, locale),
-        rarity: plant.rarity,
-        imageSource: getPlantPreviewImage(plant.slug),
-        statusLabel:
-          count > 0
-            ? t('collection.ownedCount', { count })
-            : isUnlocked
-              ? t('collection.unlockedNotGrown')
-              : t('collection.lockedLabel'),
-        isUnlocked,
-        isPreview: !isUnlocked,
-        navigable: true,
-      };
-    });
-
-    return plantItems.filter((item) => {
-      if (filter === 'owned' && (ownedByCatalogId.get(item.id) ?? 0) === 0) {
-        return false;
-      }
-      if (filter === 'unlocked' && !item.isUnlocked) {
-        return false;
-      }
-      if (rarityFilter !== 'all' && item.rarity !== rarityFilter) {
-        return false;
-      }
-      return true;
+    return filterAndSortCollectionItems(rawItems, {
+      category,
+      ownership,
+      rarity: rarityFilter,
+      sortBy,
+      searchQuery,
     });
   }, [
     category,
-    filter,
+    ownership,
     rarityFilter,
+    sortBy,
+    searchQuery,
     plantCatalog,
     ownedByCatalogId,
     unlockedSet,
@@ -179,8 +185,21 @@ export function CollectionScreenView() {
     t,
   ]);
 
+  const activeFilterCount = countActiveCollectionFilters(rarityFilter, sortBy);
   const progressRatio =
     plantCatalog.length > 0 ? discoveredSpeciesCount / plantCatalog.length : 0;
+
+  const ownershipOptions =
+    category === 'plants'
+      ? [
+          { value: 'all' as const, label: t('collection.filterAll') },
+          { value: 'owned' as const, label: t('collection.filterOwned') },
+          { value: 'unlocked' as const, label: t('collection.filterUnlocked') },
+        ]
+      : [
+          { value: 'all' as const, label: t('collection.filterAll') },
+          { value: 'owned' as const, label: t('collection.filterOwned') },
+        ];
 
   return (
     <Screen scrollable={false} contentContainerStyle={styles.screen}>
@@ -216,53 +235,49 @@ export function CollectionScreenView() {
               />
             </View>
 
-            <View style={[styles.filterRow, { gap: theme.spacing.xs }]}>
-              <Chip
-                label={t('collection.tabPlants')}
-                selected={category === 'plants'}
-                onPress={() => setCategory('plants')}
+            <CategoryTabs
+              tabs={[
+                { value: 'plants', label: t('collection.tabPlants') },
+                { value: 'decorations', label: t('collection.tabDecorations') },
+              ]}
+              value={category}
+              onChange={handleCategoryChange}
+            />
+
+            <SegmentedControl
+              options={ownershipOptions}
+              value={ownership}
+              onChange={setOwnership}
+            />
+
+            <View style={[styles.searchRow, { gap: theme.spacing.xs }]}>
+              <TextInput
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder={t('common.searchPlaceholder')}
+                placeholderTextColor={theme.colors.textMuted}
+                style={[
+                  styles.searchInput,
+                  theme.typography.body,
+                  {
+                    backgroundColor: theme.colors.surface,
+                    borderColor: theme.colors.border,
+                    color: theme.colors.textPrimary,
+                    borderRadius: theme.radii.md,
+                    paddingHorizontal: theme.spacing.sm,
+                  },
+                ]}
               />
-              <Chip
-                label={t('collection.tabDecorations')}
-                selected={category === 'decorations'}
-                onPress={() => setCategory('decorations')}
+              <FilterButton
+                label={t('common.filter')}
+                activeCount={activeFilterCount}
+                onPress={() => setFilterSheetOpen(true)}
               />
             </View>
 
-            <View style={[styles.filterRow, { gap: theme.spacing.xs }]}>
-              <Chip
-                label={t('collection.filterAll')}
-                selected={filter === 'all'}
-                onPress={() => setFilter('all')}
-              />
-              <Chip
-                label={t('collection.filterOwned')}
-                selected={filter === 'owned'}
-                onPress={() => setFilter('owned')}
-              />
-              {category === 'plants' ? (
-                <Chip
-                  label={t('collection.filterUnlocked')}
-                  selected={filter === 'unlocked'}
-                  onPress={() => setFilter('unlocked')}
-                />
-              ) : null}
-            </View>
-
-            <View style={[styles.filterRow, { gap: theme.spacing.xs }]}>
-              {RARITY_FILTERS.map((rf) => (
-                <Chip
-                  key={rf}
-                  label={
-                    rf === 'all'
-                      ? t('collection.filterAll')
-                      : t(`rarity.${rf}` as 'rarity.common')
-                  }
-                  selected={rarityFilter === rf}
-                  onPress={() => setRarityFilter(rf)}
-                />
-              ))}
-            </View>
+            <Text variant="caption" color="textMuted">
+              {t('common.resultsCount', { count: items.length })}
+            </Text>
           </View>
         }
         renderItem={({ item }) => (
@@ -272,7 +287,7 @@ export function CollectionScreenView() {
             imageSource={item.imageSource}
             statusLabel={item.statusLabel}
             isUnlocked={item.isUnlocked}
-            isPreview={item.isPreview}
+            isOwned={item.ownedCount > 0}
             onPress={
               item.navigable
                 ? () =>
@@ -291,6 +306,47 @@ export function CollectionScreenView() {
           />
         }
       />
+
+      <FilterSheet
+        visible={filterSheetOpen}
+        title={t('collection.filterSheetTitle')}
+        onClose={() => setFilterSheetOpen(false)}
+        canReset={activeFilterCount > 0}
+        onReset={() => {
+          setRarityFilter('all');
+          setSortBy('default');
+        }}
+      >
+        <View style={{ gap: theme.spacing.xs }}>
+          <Text variant="label" color="textSecondary">
+            {t('collection.raritySection').toUpperCase()}
+          </Text>
+          {RARITY_FILTERS.map((rf) => (
+            <RadioOption
+              key={rf}
+              label={
+                rf === 'all'
+                  ? t('collection.allRarities')
+                  : t(`rarity.${rf as PlantRarity}` as 'rarity.common')
+              }
+              selected={rarityFilter === rf}
+              onPress={() => setRarityFilter(rf)}
+            />
+          ))}
+        </View>
+
+        <SortSelector
+          title={t('collection.sortSection')}
+          value={sortBy}
+          onChange={setSortBy}
+          options={[
+            { value: 'default', label: t('collection.sortDefault') },
+            { value: 'name', label: t('collection.sortName') },
+            { value: 'rarity', label: t('collection.sortRarity') },
+            { value: 'owned', label: t('collection.sortOwned') },
+          ]}
+        />
+      </FilterSheet>
     </Screen>
   );
 }
@@ -303,16 +359,21 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 480,
     alignSelf: 'center',
-    paddingVertical: 20,
+    paddingVertical: 16,
     paddingBottom: 32,
   },
   headerBlock: {
     width: '100%',
     marginBottom: 4,
   },
-  filterRow: {
+  searchRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'center',
+  },
+  searchInput: {
+    flex: 1,
+    minHeight: 48,
+    borderWidth: 1,
   },
   row: {
     justifyContent: 'space-between',

@@ -1,5 +1,8 @@
+import type { GardenItem } from '@/types';
+
 export const ISO_TILE_WIDTH = 64;
-export const ISO_TILE_HEIGHT = 34;
+export const ISO_TILE_HEIGHT = 32;
+export const ISO_SOIL_WALL_DEPTH = 22;
 
 export interface ScreenPoint {
   x: number;
@@ -11,9 +14,20 @@ export interface GridPoint {
   gridY: number;
 }
 
+export interface CameraTransform {
+  translateX: number;
+  translateY: number;
+  scale: number;
+}
+
+export interface ViewportSize {
+  width: number;
+  height: number;
+}
+
 /**
  * Converts logical garden grid coordinates (gridX, gridY) to isometric
- * world-space pixel coordinates centered at the top corner of (0, 0).
+ * world-space pixel coordinates where (0, 0) is the top corner of tile (0, 0).
  */
 export function gridToIso(
   gridX: number,
@@ -47,6 +61,65 @@ export function isoToGrid(
 }
 
 /**
+ * Converts a touch point in viewport coordinates into exact isometric grid coordinates,
+ * inverting React Native's center-anchored camera transform (translateX, translateY, scale).
+ */
+export function screenPointToGrid(
+  screenX: number,
+  screenY: number,
+  camera: CameraTransform,
+  viewport: ViewportSize,
+  origin: ScreenPoint,
+  tileWidth: number = ISO_TILE_WIDTH,
+  tileHeight: number = ISO_TILE_HEIGHT,
+): GridPoint {
+  const safeScale = Math.max(0.05, camera.scale);
+  const cx = viewport.width / 2;
+  const cy = viewport.height / 2;
+  const localX = cx + (screenX - cx - camera.translateX) / safeScale;
+  const localY = cy + (screenY - cy - camera.translateY) / safeScale;
+  const worldX = localX - origin.x;
+  const worldY = localY - origin.y;
+  return isoToGrid(worldX, worldY, tileWidth, tileHeight);
+}
+
+/**
+ * Returns the 4 diamond vertices [top, right, bottom, left] for a rectangular grid
+ * footprint in canvas coordinates (origin-offset).
+ */
+export function getFootprintDiamondPoints(
+  gridX: number,
+  gridY: number,
+  footprintWidth: number,
+  footprintHeight: number,
+  originX: number,
+  originY: number,
+  tileWidth: number = ISO_TILE_WIDTH,
+  tileHeight: number = ISO_TILE_HEIGHT,
+): [ScreenPoint, ScreenPoint, ScreenPoint, ScreenPoint] {
+  const top = gridToIso(gridX, gridY, tileWidth, tileHeight);
+  const right = gridToIso(gridX + footprintWidth, gridY, tileWidth, tileHeight);
+  const bottom = gridToIso(
+    gridX + footprintWidth,
+    gridY + footprintHeight,
+    tileWidth,
+    tileHeight,
+  );
+  const left = gridToIso(gridX, gridY + footprintHeight, tileWidth, tileHeight);
+
+  return [
+    { x: originX + top.x, y: originY + top.y },
+    { x: originX + right.x, y: originY + right.y },
+    { x: originX + bottom.x, y: originY + bottom.y },
+    { x: originX + left.x, y: originY + left.y },
+  ];
+}
+
+export function pointsToSvgPolygon(points: readonly ScreenPoint[]): string {
+  return points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+}
+
+/**
  * Computes painter's algorithm depth sort key so objects further back render first
  * and multi-tile structures sort cleanly by their front-most occupied corner.
  */
@@ -71,21 +144,29 @@ export interface CameraBounds {
   maxScale: number;
 }
 
+/**
+ * Computes an automatic camera fit supporting the full 6x6 through 16x16 garden range
+ * without clipping large boards or imposing an artificial high minimum scale.
+ */
 export function computeCameraFit(
   gardenWidth: number,
   gardenHeight: number,
   viewportWidth: number,
   viewportHeight: number,
 ): { scale: number; translateX: number; translateY: number; bounds: CameraBounds } {
-  const boardWidth = (gardenWidth + gardenHeight) * (ISO_TILE_WIDTH / 2) + 80;
-  const boardHeight = (gardenWidth + gardenHeight) * (ISO_TILE_HEIGHT / 2) + 120;
-  const fitScale = Math.min(
-    viewportWidth / Math.max(1, boardWidth),
-    viewportHeight / Math.max(1, boardHeight),
+  const boardWidth = (gardenWidth + gardenHeight) * (ISO_TILE_WIDTH / 2) + 48;
+  const boardHeight =
+    (gardenWidth + gardenHeight) * (ISO_TILE_HEIGHT / 2) +
+    ISO_SOIL_WALL_DEPTH +
+    84;
+
+  const rawFitScale = Math.min(
+    (viewportWidth * 0.94) / Math.max(1, boardWidth),
+    (viewportHeight * 0.9) / Math.max(1, boardHeight),
   );
-  const scale = Math.max(0.55, Math.min(1.25, fitScale));
-  const maxPanX = Math.max(120, boardWidth * 0.55);
-  const maxPanY = Math.max(120, boardHeight * 0.55);
+  const scale = Math.max(0.22, Math.min(1.25, rawFitScale));
+  const maxPanX = Math.max(140, boardWidth * 0.65);
+  const maxPanY = Math.max(140, boardHeight * 0.65);
 
   return {
     scale,
@@ -96,8 +177,8 @@ export function computeCameraFit(
       maxX: maxPanX,
       minY: -maxPanY,
       maxY: maxPanY,
-      minScale: 0.45,
-      maxScale: 2.2,
+      minScale: Math.min(0.22, scale * 0.8),
+      maxScale: 2.4,
     },
   };
 }
@@ -113,4 +194,45 @@ export function clampCamera(
     y: Math.max(bounds.minY, Math.min(bounds.maxY, y)),
     scale: Math.max(bounds.minScale, Math.min(bounds.maxScale, scale)),
   };
+}
+
+/**
+ * Client-side preview validator mirroring SQLite's authoritative boundary & collision
+ * checks so the editor can highlight valid (green) vs invalid (red) footprints immediately.
+ */
+export function isFootprintPlacementValid(
+  gridX: number,
+  gridY: number,
+  footprintWidth: number,
+  footprintHeight: number,
+  gardenWidth: number,
+  gardenHeight: number,
+  gardenItems: readonly GardenItem[],
+  ignoreGardenItemId?: string | null,
+): boolean {
+  if (
+    gridX < 0 ||
+    gridY < 0 ||
+    gridX + footprintWidth > gardenWidth ||
+    gridY + footprintHeight > gardenHeight
+  ) {
+    return false;
+  }
+
+  for (const item of gardenItems) {
+    if (ignoreGardenItemId && item.id === ignoreGardenItemId) {
+      continue;
+    }
+    const overlapsX =
+      gridX < item.gridX + item.footprintWidth &&
+      gridX + footprintWidth > item.gridX;
+    const overlapsY =
+      gridY < item.gridY + item.footprintHeight &&
+      gridY + footprintHeight > item.gridY;
+    if (overlapsX && overlapsY) {
+      return false;
+    }
+  }
+
+  return true;
 }

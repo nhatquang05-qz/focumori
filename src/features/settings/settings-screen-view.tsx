@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Switch, TextInput, View } from 'react-native';
 
+import { mapErrorToFriendlyMessage, popupApi } from '@/components/popup';
 import {
   AppHeader,
   Button,
   Card,
-  Chip,
-  ModalSheet,
   Screen,
   SectionHeader,
+  SegmentedControl,
   SettingsRow,
   Text,
-  Toast,
 } from '@/components/ui';
 import {
   createFocusCategory,
@@ -49,7 +48,7 @@ function parsePositiveMinutes(raw: string): number | null {
 
 export function SettingsScreenView() {
   const theme = useAppTheme();
-  const { t } = useTranslation();
+  const { locale, t } = useTranslation();
 
   const profile = useUserStore(selectUserProfile);
   const updateProfile = useUserStore((state) => state.updateProfile);
@@ -77,13 +76,8 @@ export function SettingsScreenView() {
   );
   const [newCategoryName, setNewCategoryName] = useState('');
   const [allCategories, setAllCategories] = useState<FocusCategory[]>([]);
-  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
   const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState<{
-    message: string;
-    tone: 'success' | 'error';
-  } | null>(null);
 
   const loadCategories = async () => {
     const list = await getFocusCategories(getDatabase(), true);
@@ -109,16 +103,16 @@ export function SettingsScreenView() {
   ) => {
     try {
       await updateSettings(patch);
-      setToast({ message: t('settings.savedToast'), tone: 'success' });
+      popupApi.success(t('settings.savedToast'));
     } catch {
-      setToast({ message: t('settings.saveErrorToast'), tone: 'error' });
+      popupApi.error(t('settings.saveErrorToast'));
     }
   };
 
   const handleSaveProfileAndDurations = async () => {
     const trimmedName = displayName.trim();
     if (!trimmedName) {
-      setToast({ message: t('settings.displayNameError'), tone: 'error' });
+      popupApi.error(t('settings.displayNameError'));
       return;
     }
 
@@ -133,10 +127,7 @@ export function SettingsScreenView() {
       longVal === null ||
       goalVal === null
     ) {
-      setToast({
-        message: t('settings.durationValidationError'),
-        tone: 'error',
-      });
+      popupApi.error(t('settings.durationValidationError'));
       return;
     }
 
@@ -157,9 +148,9 @@ export function SettingsScreenView() {
         body: t('app.slogan'),
         enabled: settings?.notificationsEnabled ?? true,
       });
-      setToast({ message: t('settings.savedToast'), tone: 'success' });
+      popupApi.success(t('settings.savedToast'));
     } catch {
-      setToast({ message: t('settings.saveErrorToast'), tone: 'error' });
+      popupApi.error(t('settings.saveErrorToast'));
     } finally {
       setSaving(false);
     }
@@ -172,12 +163,9 @@ export function SettingsScreenView() {
       await createFocusCategory(getDatabase(), { name: trimmed });
       setNewCategoryName('');
       await Promise.all([loadCategories(), reloadFocus()]);
-      setToast({ message: t('settings.savedToast'), tone: 'success' });
+      popupApi.success(t('settings.savedToast'));
     } catch (error) {
-      setToast({
-        message: error instanceof Error ? error.message : t('settings.saveErrorToast'),
-        tone: 'error',
-      });
+      popupApi.error(mapErrorToFriendlyMessage(error, locale));
     }
   };
 
@@ -186,22 +174,16 @@ export function SettingsScreenView() {
       await setFocusCategoryArchived(getDatabase(), cat.id, !cat.isArchived);
       await Promise.all([loadCategories(), reloadFocus()]);
     } catch (error) {
-      setToast({
-        message: error instanceof Error ? error.message : t('settings.saveErrorToast'),
-        tone: 'error',
-      });
+      popupApi.error(mapErrorToFriendlyMessage(error, locale));
     }
   };
 
   const handleExportBackup = async () => {
     try {
       await exportBackupToDeviceFile();
-      setToast({ message: t('settings.exportSuccess'), tone: 'success' });
+      popupApi.success(t('settings.exportSuccess'));
     } catch (error) {
-      setToast({
-        message: error instanceof Error ? error.message : 'Export failed.',
-        tone: 'error',
-      });
+      popupApi.error(mapErrorToFriendlyMessage(error, locale));
     }
   };
 
@@ -211,29 +193,30 @@ export function SettingsScreenView() {
       if (result.cancelled) return;
       await reloadPersistedData();
       await loadCategories();
-      setToast({ message: t('settings.restoreSuccess'), tone: 'success' });
+      popupApi.success(t('settings.restoreSuccess'));
     } catch (error) {
-      setToast({
-        message: error instanceof Error ? error.message : 'Restore failed.',
-        tone: 'error',
-      });
+      popupApi.error(mapErrorToFriendlyMessage(error, locale));
     }
   };
 
-  const handleConfirmReset = async () => {
-    setResetConfirmOpen(false);
-    try {
-      await resetAllApplicationData();
-      await reloadPersistedData();
-      await loadCategories();
-      setDisplayName('Gardener');
-      setToast({ message: t('settings.resetSuccess'), tone: 'success' });
-    } catch (error) {
-      setToast({
-        message: error instanceof Error ? error.message : 'Reset failed.',
-        tone: 'error',
-      });
-    }
+  const handlePromptReset = () => {
+    popupApi.confirm({
+      title: t('settings.resetConfirmTitle'),
+      message: t('settings.resetConfirmBody'),
+      confirmLabel: t('settings.resetConfirmAction'),
+      destructive: true,
+      onConfirm: async () => {
+        try {
+          await resetAllApplicationData();
+          await reloadPersistedData();
+          await loadCategories();
+          setDisplayName('Gardener');
+          popupApi.success(t('settings.resetSuccess'));
+        } catch (error) {
+          popupApi.error(mapErrorToFriendlyMessage(error, locale));
+        }
+      },
+    });
   };
 
   const inputStyle = [
@@ -253,14 +236,6 @@ export function SettingsScreenView() {
     <Screen contentContainerStyle={[styles.container, { gap: theme.spacing.md }]}>
       <AppHeader title={t('settings.title')} showBack />
 
-      {toast ? (
-        <Toast
-          message={toast.message}
-          tone={toast.tone}
-          onDismiss={() => setToast(null)}
-        />
-      ) : null}
-
       <Card style={{ gap: theme.spacing.sm }}>
         <SectionHeader title={t('settings.sectionAppearance')} />
 
@@ -268,51 +243,33 @@ export function SettingsScreenView() {
           <Text variant="label" color="textSecondary">
             {t('settings.languageLabel')}
           </Text>
-          <View style={[styles.chipRow, { gap: theme.spacing.xs }]}>
-            <Chip
-              label={t('settings.languageEn')}
-              selected={currentLanguage === 'en'}
-              onPress={() => {
-                void handleSimpleUpdate({ language: 'en' });
-              }}
-            />
-            <Chip
-              label={t('settings.languageVi')}
-              selected={currentLanguage === 'vi'}
-              onPress={() => {
-                void handleSimpleUpdate({ language: 'vi' });
-              }}
-            />
-          </View>
+          <SegmentedControl
+            value={currentLanguage}
+            onChange={(val) => {
+              void handleSimpleUpdate({ language: val });
+            }}
+            options={[
+              { value: 'en', label: t('settings.languageEn') },
+              { value: 'vi', label: t('settings.languageVi') },
+            ]}
+          />
         </View>
 
         <View style={{ gap: theme.spacing.xs }}>
           <Text variant="label" color="textSecondary">
             {t('settings.themeLabel')}
           </Text>
-          <View style={[styles.chipRow, { gap: theme.spacing.xs }]}>
-            <Chip
-              label={t('settings.themeSystem')}
-              selected={currentTheme === 'system'}
-              onPress={() => {
-                void handleSimpleUpdate({ theme: 'system' });
-              }}
-            />
-            <Chip
-              label={t('settings.themeLight')}
-              selected={currentTheme === 'light'}
-              onPress={() => {
-                void handleSimpleUpdate({ theme: 'light' });
-              }}
-            />
-            <Chip
-              label={t('settings.themeDark')}
-              selected={currentTheme === 'dark'}
-              onPress={() => {
-                void handleSimpleUpdate({ theme: 'dark' });
-              }}
-            />
-          </View>
+          <SegmentedControl
+            value={currentTheme}
+            onChange={(val) => {
+              void handleSimpleUpdate({ theme: val });
+            }}
+            options={[
+              { value: 'system', label: t('settings.themeSystem') },
+              { value: 'light', label: t('settings.themeLight') },
+              { value: 'dark', label: t('settings.themeDark') },
+            ]}
+          />
         </View>
 
         <SettingsRow
@@ -453,19 +410,27 @@ export function SettingsScreenView() {
           <Text variant="label" color="textSecondary">
             {t('settings.ambientVolumeLabel', { percent: ambientVolumePercent })}
           </Text>
-          <View style={[styles.chipRow, { gap: theme.spacing.xs }]}>
-            {[0.25, 0.5, 0.75, 1].map((vol) => (
-              <Chip
-                key={vol}
-                label={`${Math.round(vol * 100)}%`}
-                selected={Math.abs((settings?.ambientVolume ?? 0.5) - vol) < 0.05}
-                onPress={() => {
-                  setAmbientVolume(vol);
-                  void handleSimpleUpdate({ ambientVolume: vol });
-                }}
-              />
-            ))}
-          </View>
+          <SegmentedControl
+            value={String(
+              [0.25, 0.5, 0.75, 1].reduce((best, curr) =>
+                Math.abs(curr - (settings?.ambientVolume ?? 0.5)) <
+                Math.abs(best - (settings?.ambientVolume ?? 0.5))
+                  ? curr
+                  : best,
+              ),
+            )}
+            onChange={(raw) => {
+              const vol = Number(raw);
+              setAmbientVolume(vol);
+              void handleSimpleUpdate({ ambientVolume: vol });
+            }}
+            options={[
+              { value: '0.25', label: '25%' },
+              { value: '0.5', label: '50%' },
+              { value: '0.75', label: '75%' },
+              { value: '1', label: '100%' },
+            ]}
+          />
         </Card>
 
         <SettingsRow
@@ -584,35 +549,9 @@ export function SettingsScreenView() {
           label={t('settings.resetData')}
           variant="danger"
           fullWidth
-          onPress={() => setResetConfirmOpen(true)}
+          onPress={handlePromptReset}
         />
       </Card>
-
-      <ModalSheet
-        visible={resetConfirmOpen}
-        title={t('settings.resetConfirmTitle')}
-        onClose={() => setResetConfirmOpen(false)}
-      >
-        <Text variant="body" color="textSecondary">
-          {t('settings.resetConfirmBody')}
-        </Text>
-        <View style={[styles.inlineRow, { gap: theme.spacing.xs }]}>
-          <Button
-            label={t('common.cancel')}
-            variant="outline"
-            onPress={() => setResetConfirmOpen(false)}
-            style={{ flex: 1 }}
-          />
-          <Button
-            label={t('settings.resetConfirmAction')}
-            variant="danger"
-            onPress={() => {
-              void handleConfirmReset();
-            }}
-            style={{ flex: 1 }}
-          />
-        </View>
-      </ModalSheet>
     </Screen>
   );
 }

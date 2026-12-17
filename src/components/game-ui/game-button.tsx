@@ -1,18 +1,20 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   StyleSheet,
   View,
+  type ImageSourcePropType,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Svg, { Line, Rect } from 'react-native-svg';
 
+import { gardenArt } from '@/assets/focumori';
 import { Text } from '@/components/ui/app-text';
 import { useAppTheme } from '@/theme';
 
-export type GameButtonVariant = 'primary' | 'wood' | 'parchment' | 'danger';
+export type GameButtonVariant = 'primary' | 'gold' | 'wood' | 'parchment' | 'danger';
 
 export interface GameButtonProps {
   label: string;
@@ -26,9 +28,46 @@ export interface GameButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
+const BUTTON_SKIN_MAP: Record<
+  GameButtonVariant,
+  {
+    source: ImageSourcePropType;
+    textColor: 'textOnPrimary' | 'textPrimary' | 'textOnAccent';
+    spinner: string;
+  }
+> = {
+  primary: {
+    source: gardenArt.ui_controls_green,
+    textColor: 'textOnPrimary',
+    spinner: '#FFFFFF',
+  },
+  gold: {
+    source: gardenArt.ui_controls_gold,
+    textColor: 'textOnAccent',
+    spinner: '#243D2B',
+  },
+  wood: {
+    source: gardenArt.ui_controls_wood,
+    textColor: 'textOnPrimary',
+    spinner: '#FFFFFF',
+  },
+  parchment: {
+    source: gardenArt.ui_controls_cream,
+    textColor: 'textPrimary',
+    spinner: '#355E3B',
+  },
+  danger: {
+    source: gardenArt.ui_controls_wood,
+    textColor: 'textOnPrimary',
+    spinner: '#FFFFFF',
+  },
+};
+
+const BUTTON_CAP_INSETS = { top: 24, right: 32, bottom: 24, left: 32 };
+
 /**
- * Tactile illustrated 2D game button with soft brown ink outline, sunlit top
- * highlight, carved bottom depth lip, and physical press depression.
+ * Illustrated game button backed by artboard green/gold/cream/wood button PNGs
+ * with nine-slice capInsets, tactile press shift, and localized real Text.
  */
 export function GameButton({
   label,
@@ -42,82 +81,8 @@ export function GameButton({
   style,
 }: GameButtonProps) {
   const theme = useAppTheme();
-  const isDark = theme.mode === 'dark';
-  const [size, setSize] = useState({ width: 0, height: 0 });
   const isDisabled = disabled || loading;
-
-  const palette = (() => {
-    switch (variant) {
-      case 'wood':
-        return isDark
-          ? {
-              fill: '#8E623C',
-              lip: '#5C3B1F',
-              highlight: '#B48458',
-              stroke: '#3A2311',
-              text: 'textPrimary' as const,
-              spinner: '#F8F5E9',
-            }
-          : {
-              fill: '#C78E58',
-              lip: '#8F5E32',
-              highlight: '#E1AE7C',
-              stroke: '#5B3A1E',
-              text: 'textOnPrimary' as const,
-              spinner: '#FFFFFF',
-            };
-      case 'parchment':
-        return isDark
-          ? {
-              fill: '#2B4459',
-              lip: '#1B2E3E',
-              highlight: '#3D5C75',
-              stroke: '#5E7C94',
-              text: 'textPrimary' as const,
-              spinner: '#F8F5E9',
-            }
-          : {
-              fill: '#FAF3DF',
-              lip: '#D6C69F',
-              highlight: '#FFFFFF',
-              stroke: '#8C6B4F',
-              text: 'textPrimary' as const,
-              spinner: '#355E3B',
-            };
-      case 'danger':
-        return {
-          fill: '#C4554A',
-          lip: '#8E352D',
-          highlight: '#DE7B71',
-          stroke: '#5A1F1A',
-          text: 'textOnPrimary' as const,
-          spinner: '#FFFFFF',
-        };
-      case 'primary':
-      default:
-        return isDark
-          ? {
-              fill: '#4C8555',
-              lip: '#2D5535',
-              highlight: '#6FA978',
-              stroke: '#1E3B24',
-              text: 'textPrimary' as const,
-              spinner: '#F8F5E9',
-            }
-          : {
-              fill: '#4D8453',
-              lip: '#2E5734',
-              highlight: '#73AC79',
-              stroke: '#27482C',
-              text: 'textOnPrimary' as const,
-              spinner: '#FFFFFF',
-            };
-    }
-  })();
-
-  const w = Math.max(48, size.width);
-  const h = Math.max(48, size.height);
-  const r = 16;
+  const skin = BUTTON_SKIN_MAP[variant];
 
   return (
     <Pressable
@@ -126,82 +91,47 @@ export function GameButton({
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
       onPress={onPress}
-      onLayout={(e) => {
-        const nextW = Math.round(e.nativeEvent.layout.width);
-        const nextH = Math.round(e.nativeEvent.layout.height);
-        if (nextW !== size.width || nextH !== size.height) {
-          setSize({ width: nextW, height: nextH });
-        }
-      }}
       style={({ pressed }) => [
         styles.base,
         fullWidth ? styles.fullWidth : undefined,
         {
-          opacity: isDisabled ? 0.52 : 1,
+          opacity: isDisabled ? 0.52 : pressed ? 0.92 : 1,
           transform: [{ translateY: pressed ? 2 : 0 }],
         },
         style,
       ]}
     >
-      {({ pressed }) => (
-        <>
-          {size.width > 0 && size.height > 0 ? (
-            <Svg
-              width={w}
-              height={h}
-              style={StyleSheet.absoluteFill}
-              pointerEvents="none"
+      <Image
+        source={skin.source}
+        capInsets={BUTTON_CAP_INSETS}
+        resizeMode="stretch"
+        accessibilityIgnoresInvertColors
+        style={styles.skinImage}
+      />
+      {variant === 'danger' ? (
+        <View pointerEvents="none" style={styles.dangerTint} />
+      ) : null}
+      <View style={[styles.inner, { gap: theme.spacing.xs }]}>
+        {loading ? (
+          <ActivityIndicator size="small" color={skin.spinner} />
+        ) : (
+          <>
+            {icon}
+            <Text
+              variant="bodyStrong"
+              color={skin.textColor}
+              numberOfLines={1}
+              style={
+                variant === 'parchment'
+                  ? styles.parchmentText
+                  : undefined
+              }
             >
-              {/* Bottom 3D lip */}
-              <Rect
-                x={1.5}
-                y={pressed ? 2 : 4}
-                width={w - 3}
-                height={h - (pressed ? 3 : 5)}
-                rx={r}
-                fill={palette.lip}
-                stroke={palette.stroke}
-                strokeWidth={1.8}
-              />
-              {/* Top face */}
-              <Rect
-                x={1.5}
-                y={1.5}
-                width={w - 3}
-                height={h - (pressed ? 4 : 7)}
-                rx={r}
-                fill={palette.fill}
-                stroke={palette.stroke}
-                strokeWidth={1.8}
-              />
-              {/* Glossy cozy top edge highlight */}
-              <Line
-                x1={r}
-                y1={5}
-                x2={w - r}
-                y2={5}
-                stroke={palette.highlight}
-                strokeWidth={2.2}
-                strokeLinecap="round"
-                opacity={0.75}
-              />
-            </Svg>
-          ) : null}
-
-          <View style={[styles.inner, { gap: theme.spacing.xs }]}>
-            {loading ? (
-              <ActivityIndicator size="small" color={palette.spinner} />
-            ) : (
-              <>
-                {icon}
-                <Text variant="bodyStrong" color={palette.text} numberOfLines={1}>
-                  {label}
-                </Text>
-              </>
-            )}
-          </View>
-        </>
-      )}
+              {label}
+            </Text>
+          </>
+        )}
+      </View>
     </Pressable>
   );
 }
@@ -209,20 +139,24 @@ export function GameButton({
 export interface GameIconButtonProps {
   accessibilityLabel: string;
   onPress: () => void;
+  iconSource?: ImageSourcePropType;
   variant?: GameButtonVariant;
   disabled?: boolean;
-  children: ReactNode;
+  children?: ReactNode;
   style?: StyleProp<ViewStyle>;
 }
 
 export function GameIconButton({
   accessibilityLabel,
   onPress,
+  iconSource,
   variant = 'parchment',
   disabled = false,
   children,
   style,
 }: GameIconButtonProps) {
+  const skin = BUTTON_SKIN_MAP[variant];
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -233,35 +167,31 @@ export function GameIconButton({
       style={({ pressed }) => [
         styles.iconBtn,
         {
-          opacity: disabled ? 0.5 : 1,
+          opacity: disabled ? 0.5 : pressed ? 0.88 : 1,
           transform: [{ translateY: pressed ? 1.5 : 0 }],
         },
         style,
       ]}
     >
-      <Svg width={48} height={48} style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Rect
-          x={2}
-          y={4}
-          width={44}
-          height={42}
-          rx={14}
-          fill={variant === 'primary' ? '#2E5734' : '#C8B58F'}
-          stroke="#5B3A1E"
-          strokeWidth={1.6}
+      {iconSource ? (
+        <Image
+          source={iconSource}
+          resizeMode="contain"
+          accessibilityIgnoresInvertColors
+          style={styles.fullIconArt}
         />
-        <Rect
-          x={2}
-          y={2}
-          width={44}
-          height={40}
-          rx={14}
-          fill={variant === 'primary' ? '#4D8453' : '#FAF3DF'}
-          stroke="#5B3A1E"
-          strokeWidth={1.6}
-        />
-      </Svg>
-      <View style={styles.iconCenter}>{children}</View>
+      ) : (
+        <>
+          <Image
+            source={skin.source}
+            capInsets={BUTTON_CAP_INSETS}
+            resizeMode="stretch"
+            accessibilityIgnoresInvertColors
+            style={styles.skinImage}
+          />
+          <View style={styles.iconCenter}>{children}</View>
+        </>
+      )}
     </Pressable>
   );
 }
@@ -270,20 +200,42 @@ const styles = StyleSheet.create({
   base: {
     minHeight: 50,
     minWidth: 48,
-    paddingHorizontal: 18,
+    paddingHorizontal: 20,
     paddingVertical: 12,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
+    overflow: 'hidden',
+    borderRadius: 16,
   },
   fullWidth: {
     width: '100%',
+  },
+  skinImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+  },
+  dangerTint: {
+    position: 'absolute',
+    top: 3,
+    left: 3,
+    right: 3,
+    bottom: 4,
+    borderRadius: 13,
+    backgroundColor: 'rgba(176, 48, 42, 0.55)',
   },
   inner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingBottom: 2,
+  },
+  parchmentText: {
+    color: '#243D2B',
   },
   iconBtn: {
     width: 48,
@@ -292,9 +244,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     position: 'relative',
   },
+  fullIconArt: {
+    width: 44,
+    height: 44,
+  },
   iconCenter: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingBottom: 2,
   },
 });

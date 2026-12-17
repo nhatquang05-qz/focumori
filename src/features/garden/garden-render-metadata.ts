@@ -20,13 +20,18 @@ export interface GardenSpriteRenderMeta {
   layerDepthOffset: number;
 }
 
+/**
+ * Artboard plants share a uniform 336×304 bottom-aligned canvas (bottom margin 8px,
+ * anchorY ≈ 0.97) so seedlings stay naturally smaller than mature plants without
+ * per-stage alpha cropping.
+ */
 const DEFAULT_PLANT_META: Omit<GardenSpriteRenderMeta, 'id'> = {
   footprintWidth: 1,
   footprintHeight: 1,
-  spriteWidth: 56,
-  spriteHeight: 56,
+  spriteWidth: 66,
+  spriteHeight: 60,
   anchorX: 0.5,
-  anchorY: 0.88,
+  anchorY: 0.94,
   visualScale: 1,
   renderLayer: 'plant',
   layerDepthOffset: 0,

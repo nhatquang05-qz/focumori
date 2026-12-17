@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Image, StyleSheet, TextInput, View } from 'react-native';
 
+import { gardenArt } from '@/assets/focumori';
 import {
   GameButton,
   GameCurrencyHUD,
@@ -8,7 +9,6 @@ import {
   GameScreen,
   IllustratedBadge,
   PaperPanel,
-  WoodenPanel,
 } from '@/components/game-ui';
 import { mapErrorToFriendlyMessage, popupApi } from '@/components/popup';
 import {
@@ -177,11 +177,25 @@ export default function ShopScreen() {
         rightSlot={<GameCurrencyHUD />}
       />
 
-      <WoodenPanel padding="sm">
-        <Text variant="bodyStrong" color="textOnPrimary" align="center">
-          {t('shop.title')}
-        </Text>
-      </WoodenPanel>
+      <View style={styles.shopBanner}>
+        <Image
+          source={gardenArt.ui_controls_awning}
+          resizeMode="stretch"
+          accessibilityIgnoresInvertColors
+          style={styles.awningImage}
+        />
+        <View style={styles.signFrame}>
+          <Image
+            source={gardenArt.ui_controls_shop_sign}
+            resizeMode="contain"
+            accessibilityIgnoresInvertColors
+            style={styles.signImage}
+          />
+          <Text variant="heading" color="textOnPrimary" style={styles.signTitle}>
+            {t('shop.title')}
+          </Text>
+        </View>
+      </View>
 
       <CategoryTabs
         scrollable
@@ -389,6 +403,30 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     alignSelf: 'center',
     paddingBottom: 24,
+  },
+  shopBanner: {
+    width: '100%',
+    alignItems: 'center',
+  },
+  awningImage: {
+    width: '100%',
+    height: 54,
+  },
+  signFrame: {
+    width: 210,
+    height: 72,
+    marginTop: -12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  signImage: {
+    position: 'absolute',
+    width: 210,
+    height: 72,
+  },
+  signTitle: {
+    paddingTop: 4,
   },
   searchInput: {
     width: '100%',

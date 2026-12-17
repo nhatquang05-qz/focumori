@@ -1,6 +1,7 @@
 import { Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle } from 'react-native-svg';
 
+import { gardenArt } from '@/assets/focumori';
 import { Text } from '@/components/ui/app-text';
 import type { PlantStageAsset } from '@/features/collection/plant-assets';
 import { formatTimerSeconds } from '@/features/focus/duration-utils';
@@ -19,15 +20,18 @@ export interface BotanicalTimerProps {
   tone?: 'focus' | 'break' | 'paused';
 }
 
-const SIZE = 248;
-const STROKE_WIDTH = 12;
-const RADIUS = (SIZE - STROKE_WIDTH - 24) / 2;
+const SIZE = 264;
+const STROKE_WIDTH = 9;
+const RADIUS = 104;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+// Plants share a 336×304 bottom-aligned canvas so seedlings stay naturally smaller than mature plants.
+const PLANT_CANVAS_WIDTH = 96;
+const PLANT_CANVAS_HEIGHT = Math.round((PLANT_CANVAS_WIDTH * 304) / 336);
 
 /**
- * Illustrated botanical wreath focus timer ring.
- * Displays an SVG parchment medallion, woven botanical ring, smooth radial
- * progress arc, preloaded 4-stage plant growth stack, and crisp countdown text.
+ * Illustrated wooden/botanical focus timer framed by gardenArt.ui_controls_timer
+ * with a clean radial progress ring, consistent 336×304 plant growth stack,
+ * and crisp dynamic tabular countdown digits.
  */
 export function BotanicalTimer({
   remainingSeconds,
@@ -40,7 +44,6 @@ export function BotanicalTimer({
   tone = 'focus',
 }: BotanicalTimerProps) {
   const theme = useAppTheme();
-  const isDark = theme.mode === 'dark';
   const clamped = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
   const strokeDashoffset = CIRCUMFERENCE * (1 - clamped);
 
@@ -54,26 +57,22 @@ export function BotanicalTimer({
   return (
     <View style={styles.wrapper}>
       <View style={styles.ringBox}>
+        <Image
+          source={gardenArt.ui_controls_timer}
+          resizeMode="contain"
+          accessibilityIgnoresInvertColors
+          style={styles.timerFrameArt}
+        />
+
         <Svg width={SIZE} height={SIZE} style={StyleSheet.absoluteFill} pointerEvents="none">
-          {/* Outer parchment medallion */}
-          <Circle
-            cx={SIZE / 2}
-            cy={SIZE / 2}
-            r={RADIUS + 10}
-            fill={isDark ? '#213648' : '#FCF7E8'}
-            stroke={isDark ? '#54735D' : '#8E6D4E'}
-            strokeWidth={2}
-          />
-          {/* Recessed progress track */}
           <Circle
             cx={SIZE / 2}
             cy={SIZE / 2}
             r={RADIUS}
             fill="none"
-            stroke={isDark ? '#2E4A3E' : '#E3DBBE'}
+            stroke="rgba(122, 92, 62, 0.2)"
             strokeWidth={STROKE_WIDTH}
           />
-          {/* Active leafy progress arc */}
           <Circle
             cx={SIZE / 2}
             cy={SIZE / 2}
@@ -87,20 +86,8 @@ export function BotanicalTimer({
             rotation={-90}
             origin={`${SIZE / 2}, ${SIZE / 2}`}
           />
-          {/* Subtle top & bottom botanical leaf ornaments */}
-          <Path
-            d={`M${SIZE / 2 - 14} 10 Q${SIZE / 2} 0 ${SIZE / 2 + 14} 10 Q${SIZE / 2} 18 ${SIZE / 2 - 14} 10 Z`}
-            fill="#6FA364"
-            opacity={0.85}
-          />
-          <Path
-            d={`M${SIZE / 2 - 12} ${SIZE - 10} Q${SIZE / 2} ${SIZE - 2} ${SIZE / 2 + 12} ${SIZE - 10} Q${SIZE / 2} ${SIZE - 18} ${SIZE / 2 - 12} ${SIZE - 10} Z`}
-            fill="#6FA364"
-            opacity={0.75}
-          />
         </Svg>
 
-        {/* Center plant artwork + live timer readout */}
         <View style={styles.centerContent}>
           <View style={styles.plantStageBox}>
             {plantStages && plantStages.length > 0 ? (
@@ -127,12 +114,12 @@ export function BotanicalTimer({
             ) : null}
           </View>
 
-          <Text variant="display" color="textPrimary" style={styles.timerDigits}>
+          <Text variant="display" style={styles.timerDigits}>
             {formatTimerSeconds(remainingSeconds)}
           </Text>
 
           {subtitle ? (
-            <Text variant="caption" color="textSecondary" numberOfLines={1}>
+            <Text variant="caption" style={styles.subtitleText} numberOfLines={1}>
               {subtitle}
             </Text>
           ) : null}
@@ -156,27 +143,36 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     position: 'relative',
   },
+  timerFrameArt: {
+    position: 'absolute',
+    width: SIZE,
+    height: SIZE,
+  },
   centerContent: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 24,
+    paddingHorizontal: 32,
     gap: 2,
   },
   plantStageBox: {
-    width: 78,
-    height: 78,
+    width: PLANT_CANVAS_WIDTH,
+    height: PLANT_CANVAS_HEIGHT,
     position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
   },
   plantImage: {
     position: 'absolute',
-    width: 78,
-    height: 78,
+    width: PLANT_CANVAS_WIDTH,
+    height: PLANT_CANVAS_HEIGHT,
   },
   timerDigits: {
     fontSize: 34,
     lineHeight: 40,
+    color: '#243D2B',
     fontVariant: ['tabular-nums'],
+  },
+  subtitleText: {
+    color: '#4E5D4F',
   },
 });

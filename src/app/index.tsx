@@ -30,24 +30,25 @@ export default function StartupGateScreen() {
   const errorMessage = useAppStore(selectAppError);
 
   const [minDurationElapsed, setMinDurationElapsed] = useState(false);
-  const [loadProgress, setLoadProgress] = useState(0.18);
 
   useEffect(() => {
-    const start = Date.now();
-    const tick = setInterval(() => {
-      const elapsed = Date.now() - start;
-      setLoadProgress(Math.min(1, 0.18 + (elapsed / MIN_SPLASH_DURATION_MS) * 0.82));
-    }, 120);
     const timer = setTimeout(() => {
-      setLoadProgress(1);
       setMinDurationElapsed(true);
     }, MIN_SPLASH_DURATION_MS);
 
     return () => {
-      clearInterval(tick);
       clearTimeout(timer);
     };
   }, []);
+
+  const loadProgress =
+    appStatus === 'ready'
+      ? 1
+      : appStatus === 'initializing'
+        ? 0.65
+        : appStatus === 'error'
+          ? 0.35
+          : 0.2;
 
   const initialRoute = resolveInitialRoute(appStatus, onboardingCompleted);
   if (initialRoute && minDurationElapsed) {

@@ -6,9 +6,9 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-import { focumoriAssets } from '@/assets/focumori';
+import { focumoriAssets, gardenArt } from '@/assets/focumori';
 import { Text } from '@/components/ui/app-text';
 import { useTranslation } from '@/locales';
 import { selectDewBalance, selectLeafBalance, useWalletStore } from '@/stores';
@@ -102,27 +102,19 @@ export interface GameProgressBarProps {
 }
 
 /**
- * Illustrated wooden-trough progress bar with glossy botanical fill.
+ * Illustrated progress bar using artboard ui_controls_track and ui_controls_fill
+ * clipped proportionally to progress (0..1).
  */
 export function GameProgressBar({
   progress,
-  height = 14,
-  tone = 'leaf',
+  height = 20,
   accessibilityLabel,
   style,
 }: GameProgressBarProps) {
-  const theme = useAppTheme();
-  const isDark = theme.mode === 'dark';
   const [width, setWidth] = useState(0);
   const clamped = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
-
-  const fillColor =
-    tone === 'dew'
-      ? '#55A8CC'
-      : tone === 'sun'
-        ? '#E3B448'
-        : '#5EA162';
-  const fillWidth = Math.max(0, Math.round((width - 6) * clamped));
+  const innerWidth = Math.max(0, width - 10);
+  const clippedWidth = Math.round(innerWidth * clamped);
 
   return (
     <View
@@ -140,41 +132,32 @@ export function GameProgressBar({
       }}
       style={[styles.progressTrack, { height }, style]}
     >
-      {width > 0 ? (
-        <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
-          <Rect
-            x={1}
-            y={1}
-            width={width - 2}
-            height={height - 2}
-            rx={height / 2}
-            fill={isDark ? '#1A2B39' : '#E5D8BA'}
-            stroke={isDark ? '#4F697D' : '#8A694C'}
-            strokeWidth={1.4}
+      <Image
+        source={gardenArt.ui_controls_track}
+        capInsets={{ top: 10, right: 20, bottom: 10, left: 20 }}
+        resizeMode="stretch"
+        accessibilityIgnoresInvertColors
+        style={styles.progressTrackImg}
+      />
+      {width > 0 && clippedWidth > 2 ? (
+        <View
+          style={[
+            styles.progressFillClip,
+            {
+              width: clippedWidth,
+              top: Math.max(3, Math.round(height * 0.18)),
+              bottom: Math.max(3, Math.round(height * 0.18)),
+            },
+          ]}
+        >
+          <Image
+            source={gardenArt.ui_controls_fill}
+            capInsets={{ top: 8, right: 16, bottom: 8, left: 16 }}
+            resizeMode="stretch"
+            accessibilityIgnoresInvertColors
+            style={{ width: innerWidth, height: '100%' }}
           />
-          {fillWidth > 4 ? (
-            <>
-              <Rect
-                x={3}
-                y={3}
-                width={fillWidth}
-                height={height - 6}
-                rx={(height - 6) / 2}
-                fill={fillColor}
-              />
-              <Line
-                x1={6}
-                y1={5}
-                x2={Math.max(6, fillWidth - 2)}
-                y2={5}
-                stroke="#FFFFFF"
-                strokeWidth={1.5}
-                strokeLinecap="round"
-                opacity={0.45}
-              />
-            </>
-          ) : null}
-        </Svg>
+        </View>
       ) : null}
     </View>
   );
@@ -361,6 +344,22 @@ const styles = StyleSheet.create({
   progressTrack: {
     width: '100%',
     position: 'relative',
+    justifyContent: 'center',
+  },
+  progressTrackImg: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+  },
+  progressFillClip: {
+    position: 'absolute',
+    left: 5,
+    overflow: 'hidden',
+    borderRadius: 999,
   },
   priceTag: {
     height: 30,

@@ -61,7 +61,14 @@ export function GameDialog({
             </Text>
           </WoodenPanel>
           <PaperPanel padding="lg" style={styles.bodyPanel}>
-            <View style={{ gap: theme.spacing.sm }}>{children}</View>
+            <ScrollView
+              style={styles.dialogScroll}
+              contentContainerStyle={{ gap: theme.spacing.sm }}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              {children}
+            </ScrollView>
           </PaperPanel>
         </View>
       </View>
@@ -193,6 +200,10 @@ const styles = StyleSheet.create({
   bodyPanel: {
     width: '100%',
     paddingTop: 26,
+    maxHeight: '80%',
+  },
+  dialogScroll: {
+    maxHeight: 420,
   },
   rewardBody: {
     alignItems: 'center',

@@ -11,13 +11,15 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { focumoriAssets } from '@/assets/focumori';
+import { focumoriAssets, gardenArt } from '@/assets/focumori';
 import {
   BotanicalTimer,
   GameButton,
   GameCurrencyHUD,
+  GameIconButton,
   GameProgressBar,
   GameScreen,
+  IllustratedBackground,
   IllustratedBadge,
   PaperPanel,
 } from '@/components/game-ui';
@@ -479,11 +481,10 @@ export function FocusScreenView() {
               tone={isRunning ? 'success' : isPaused ? 'warning' : 'info'}
             />
             {isSessionActive ? (
-              <Button
-                label={t('focus.fullscreenEnter')}
-                variant="ghost"
+              <GameIconButton
+                accessibilityLabel={t('focus.fullscreenEnter')}
+                iconSource={gardenArt.ui_controls_expand}
                 onPress={() => setFullscreenMode(true)}
-                style={styles.compactGhostBtn}
               />
             ) : null}
           </View>
@@ -672,80 +673,82 @@ export function FocusScreenView() {
         />
       </PaperPanel>
 
-      {/* Distraction-Free Full Screen Focus Modal */}
+      {/* Distraction-Free Full Screen Focus Modal (exiting never stops the session) */}
       <Modal
         visible={fullscreenMode && isSessionActive}
         animationType={reduceMotionPref ? 'none' : 'fade'}
         onRequestClose={() => setFullscreenMode(false)}
       >
-        <SafeAreaView
-          style={[
-            styles.fullscreenContainer,
-            { backgroundColor: theme.colors.background, padding: theme.spacing.xl },
-          ]}
-        >
-          <View style={styles.fullscreenTop}>
-            <Button
-              label={t('focus.fullscreenExit')}
-              variant="ghost"
-              onPress={() => setFullscreenMode(false)}
-            />
-          </View>
-          <View style={[styles.fullscreenCenter, { gap: theme.spacing.lg }]}>
-            <BotanicalTimer
-              remainingSeconds={displayedTimerSeconds}
-              progress={focusSnapshot.progress}
-              plantStages={activePlantStages}
-              growthStage={focusSnapshot.growthStage}
-              subtitle={`${activePlantName} · ${activeCategoryLabel}`}
-              stageLabel={t('focus.stageBadge', {
-                stage: focusSnapshot.growthStage,
-                label: t(STAGE_LABEL_KEYS[focusSnapshot.growthStage]),
-              })}
-              tone={isPaused ? 'paused' : 'focus'}
-            />
-            <Text variant="body" color="textSecondary" align="center">
-              {mascotHint}
-            </Text>
-          </View>
-          <View style={[styles.controlRow, { gap: theme.spacing.sm }]}>
-            {isRunning ? (
-              <Button
-                label={t('focus.pause')}
-                variant="secondary"
-                onPress={() => {
-                  void handlePause();
-                }}
-                style={styles.controlButton}
+        <IllustratedBackground variant="meadow">
+          <SafeAreaView
+            style={[
+              styles.fullscreenContainer,
+              { padding: theme.spacing.xl },
+            ]}
+          >
+            <View style={styles.fullscreenTop}>
+              <GameButton
+                label={t('focus.fullscreenExit')}
+                variant="parchment"
+                onPress={() => setFullscreenMode(false)}
               />
-            ) : (
-              <Button
-                label={t('focus.resume')}
-                variant="primary"
-                onPress={() => {
-                  void handleResume();
-                }}
-                style={styles.controlButton}
+            </View>
+            <View style={[styles.fullscreenCenter, { gap: theme.spacing.lg }]}>
+              <BotanicalTimer
+                remainingSeconds={displayedTimerSeconds}
+                progress={focusSnapshot.progress}
+                plantStages={activePlantStages}
+                growthStage={focusSnapshot.growthStage}
+                subtitle={`${activePlantName} · ${activeCategoryLabel}`}
+                stageLabel={t('focus.stageBadge', {
+                  stage: focusSnapshot.growthStage,
+                  label: t(STAGE_LABEL_KEYS[focusSnapshot.growthStage]),
+                })}
+                tone={isPaused ? 'paused' : 'focus'}
               />
-            )}
-            <Button
-              label={
-                isStopwatchActive
-                  ? t('focus.finishStopwatch')
-                  : t('focus.cancelSession')
-              }
-              variant={isStopwatchActive ? 'primary' : 'outline'}
-              onPress={() => {
-                if (isStopwatchActive) {
-                  void handleFinishStopwatch();
-                } else {
-                  handlePromptCancel();
+              <Text variant="body" color="textSecondary" align="center">
+                {mascotHint}
+              </Text>
+            </View>
+            <View style={[styles.controlRow, { gap: theme.spacing.sm }]}>
+              {isRunning ? (
+                <GameButton
+                  label={t('focus.pause')}
+                  variant="wood"
+                  onPress={() => {
+                    void handlePause();
+                  }}
+                  style={styles.controlButton}
+                />
+              ) : (
+                <GameButton
+                  label={t('focus.resume')}
+                  variant="primary"
+                  onPress={() => {
+                    void handleResume();
+                  }}
+                  style={styles.controlButton}
+                />
+              )}
+              <GameButton
+                label={
+                  isStopwatchActive
+                    ? t('focus.finishStopwatch')
+                    : t('focus.cancelSession')
                 }
-              }}
-              style={styles.controlButton}
-            />
-          </View>
-        </SafeAreaView>
+                variant={isStopwatchActive ? 'primary' : 'parchment'}
+                onPress={() => {
+                  if (isStopwatchActive) {
+                    void handleFinishStopwatch();
+                  } else {
+                    handlePromptCancel();
+                  }
+                }}
+                style={styles.controlButton}
+              />
+            </View>
+          </SafeAreaView>
+        </IllustratedBackground>
       </Modal>
 
       {/* Sheet: Mode & Duration */}

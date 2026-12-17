@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -8,6 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Ellipse, Line, Polygon } from 'react-native-svg';
 
+import { gardenArt } from '@/assets/focumori';
 import {
   getGardenItemImage,
   getPlantPreviewImage,
@@ -38,6 +39,11 @@ export interface GardenPlacementPreview {
   ignoreGardenItemId?: string | null;
 }
 
+export interface GardenZoomRequest {
+  id: number;
+  factor: number;
+}
+
 export interface IsometricGardenCanvasProps {
   gardenWidth: number;
   gardenHeight: number;
@@ -50,6 +56,7 @@ export interface IsometricGardenCanvasProps {
   onTapTile: (gridX: number, gridY: number) => void;
   onSelectGardenItem: (item: GardenItem) => void;
   resetSignal: number;
+  zoomRequest?: GardenZoomRequest | null;
 }
 
 const DEFAULT_VIEWPORT_HEIGHT = 420;
@@ -64,13 +71,12 @@ function isFlatTerrainOverlay(itemKind: 'plant' | 'item', referenceId: string): 
 }
 
 /**
- * Continuous procedural isometric garden canvas.
- * - Renders ONE unified grass top surface with outer perimeter soil walls only
- *   (zero internal soil walls, zero mixed-perspective tile blocks).
- * - Renders paths and water as flat 64:32 isometric SVG terrain overlays
- *   rather than raised 3D tile blocks.
- * - Renders subtle grid lines ONLY in Edit Mode.
- * - Uses normalized Artwork V2 ground anchors [0.5, 0.88] and proportional sizing.
+ * Interactive isometric garden canvas:
+ * - Continuous procedural SVG grass surface + outer perimeter soil cliff walls only.
+ * - Flat 64:32 SVG overlays for stone paths, wood decking, and pond water tiles.
+ * - Non-interactive artboard scenery (trees, stump, mushrooms) strictly outside the logical grid.
+ * - Focal-point pinch zoom, bounded pan, +/- zoom controls, and single-finger drag-snap during preview.
+ * - Never resets camera when selecting items, closing popups, or updating store state.
  */
 export function IsometricGardenCanvas({
   gardenWidth,
@@ -84,6 +90,7 @@ export function IsometricGardenCanvas({
   onTapTile,
   onSelectGardenItem,
   resetSignal,
+  zoomRequest,
 }: IsometricGardenCanvasProps) {
   const theme = useAppTheme();
   const isDark = theme.mode === 'dark';
@@ -106,6 +113,10 @@ export function IsometricGardenCanvas({
   const savedX = useSharedValue(0);
   const savedY = useSharedValue(0);
   const savedScale = useSharedValue(fit.scale);
+
+  const lastFitKeyRef = useRef<string | null>(null);
+  const lastResetSignalRef = useRef(resetSignal);
+  const lastZoomIdRef = useRef<number>(zoomRequest?.id ?? 0);
 
   const boardTotalHeight =
     (gardenWidth + gardenHeight) * (ISO_TILE_HEIGHT / 2) + ISO_SOIL_WALL_DEPTH;
@@ -171,8 +182,8 @@ export function IsometricGardenCanvas({
     [sortedGardenItems],
   );
 
-  const handleCanvasTap = (screenX: number, screenY: number) => {
-    const tapped = screenPointToGrid(
+  const resolveGridAtPoint = (screenX: number, screenY: number) =>
+    screenPointToGrid(
       screenX,
       screenY,
       {
@@ -183,6 +194,9 @@ export function IsometricGardenCanvas({
       { width: viewportWidth, height: viewportHeight },
       { x: originX, y: originY },
     );
+
+  const handleCanvasTap = (screenX: number, screenY: number) => {
+    const tapped = resolveGridAtPoint(screenX, screenY);
 
     if (
       tapped.gridX < 0 ||
@@ -214,7 +228,32 @@ export function IsometricGardenCanvas({
     onTapTile(tapped.gridX, tapped.gridY);
   };
 
+  const handlePreviewDrag = (screenX: number, screenY: number) => {
+    if (!isEditMode || !placementPreview) return;
+    const snapped = resolveGridAtPoint(screenX, screenY);
+    if (
+      snapped.gridX !== placementPreview.gridX ||
+      snapped.gridY !== placementPreview.gridY
+    ) {
+      onTapTile(snapped.gridX, snapped.gridY);
+    }
+  };
+
+  const isPreviewDraggingActive = isEditMode && placementPreview !== null;
+
+  // Single-finger drag snaps the preview ghost onto grid tiles without writing to SQLite;
+  // two-finger pinch always controls the camera and never accidentally places items.
+  const previewDragGesture = Gesture.Pan()
+    .enabled(isPreviewDraggingActive)
+    .maxPointers(1)
+    .minDistance(4)
+    .runOnJS(true)
+    .onUpdate((e) => {
+      handlePreviewDrag(e.x, e.y);
+    });
+
   const panGesture = Gesture.Pan()
+    .enabled(!isPreviewDraggingActive)
     .minDistance(8)
     .onUpdate((e) => {
       const nextX = savedX.value + e.translationX;
@@ -233,16 +272,37 @@ export function IsometricGardenCanvas({
       savedY.value = translateY.value;
     });
 
+  // Focal-point pinch keeps the world point beneath the two fingers anchored on screen.
   const pinchGesture = Gesture.Pinch()
     .onUpdate((e) => {
-      const nextScale = savedScale.value * e.scale;
-      scale.value = Math.max(
+      const safeStart = Math.max(0.05, savedScale.value);
+      const nextScale = Math.max(
         fit.bounds.minScale,
-        Math.min(fit.bounds.maxScale, nextScale),
+        Math.min(fit.bounds.maxScale, safeStart * e.scale),
+      );
+      const cx = viewportWidth / 2;
+      const cy = viewportHeight / 2;
+      const dx = e.focalX - cx;
+      const dy = e.focalY - cy;
+      const localOffsetX = (dx - savedX.value) / safeStart;
+      const localOffsetY = (dy - savedY.value) / safeStart;
+      const nextX = dx - localOffsetX * nextScale;
+      const nextY = dy - localOffsetY * nextScale;
+
+      scale.value = nextScale;
+      translateX.value = Math.max(
+        fit.bounds.minX,
+        Math.min(fit.bounds.maxX, nextX),
+      );
+      translateY.value = Math.max(
+        fit.bounds.minY,
+        Math.min(fit.bounds.maxY, nextY),
       );
     })
     .onEnd(() => {
       savedScale.value = scale.value;
+      savedX.value = translateX.value;
+      savedY.value = translateY.value;
     });
 
   const doubleTapGesture = Gesture.Tap()
@@ -270,21 +330,44 @@ export function IsometricGardenCanvas({
   const tapGroup = Gesture.Exclusive(doubleTapGesture, singleTapGesture);
   const composedGesture = Gesture.Simultaneous(
     panGesture,
+    previewDragGesture,
     pinchGesture,
     tapGroup,
   );
 
-  // Sync camera fit safely inside an effect after gesture definitions.
+  // Single camera effect: handles initial fit, garden expansion, explicit reset, and +/- zoom without unwanted resets.
   useEffect(() => {
-    translateX.value = withTiming(0, { duration: 220 });
-    translateY.value = withTiming(0, { duration: 220 });
-    scale.value = withTiming(fit.scale, { duration: 220 });
-    savedX.value = 0;
-    savedY.value = 0;
-    savedScale.value = fit.scale;
+    const fitKey = `${gardenWidth}x${gardenHeight}:${viewportWidth}x${viewportHeight}`;
+    const resetTriggered = lastResetSignalRef.current !== resetSignal;
+    const boardOrViewportChanged = lastFitKeyRef.current !== fitKey;
+
+    if (resetTriggered || boardOrViewportChanged) {
+      lastFitKeyRef.current = fitKey;
+      lastResetSignalRef.current = resetSignal;
+      translateX.value = withTiming(0, { duration: 220 });
+      translateY.value = withTiming(0, { duration: 220 });
+      scale.value = withTiming(fit.scale, { duration: 220 });
+      savedX.value = 0;
+      savedY.value = 0;
+      savedScale.value = fit.scale;
+      return;
+    }
+
+    if (zoomRequest && zoomRequest.id !== lastZoomIdRef.current) {
+      lastZoomIdRef.current = zoomRequest.id;
+      const nextScale = Math.max(
+        fit.bounds.minScale,
+        Math.min(fit.bounds.maxScale, savedScale.value * zoomRequest.factor),
+      );
+      scale.value = withTiming(nextScale, { duration: 160 });
+      savedScale.value = nextScale;
+    }
   }, [
     resetSignal,
+    zoomRequest,
     fit.scale,
+    fit.bounds.minScale,
+    fit.bounds.maxScale,
     gardenWidth,
     gardenHeight,
     viewportWidth,
@@ -365,7 +448,6 @@ export function IsometricGardenCanvas({
       });
     }
 
-    // Soft deterministic meadow texture tufts (subtle organic feel without noise).
     const tufts: { cx: number; cy: number; rx: number; ry: number }[] = [];
     for (let gx = 0; gx < gardenWidth; gx += 2) {
       for (let gy = 0; gy < gardenHeight; gy += 2) {
@@ -380,6 +462,10 @@ export function IsometricGardenCanvas({
     }
 
     return {
+      top,
+      right,
+      bottom,
+      left,
       grassTopPoints: pointsToSvgPolygon([top, right, bottom, left]),
       leftWallPoints: pointsToSvgPolygon(leftWall),
       rightWallPoints: pointsToSvgPolygon(rightWall),
@@ -425,7 +511,7 @@ export function IsometricGardenCanvas({
 
   const terrainPalette = isDark
     ? {
-        sky: '#182A38',
+        sky: 'rgba(20, 36, 51, 0.52)',
         grassTop: '#3C6947',
         grassTuft: 'rgba(168, 195, 160, 0.14)',
         grassStroke: '#50825B',
@@ -433,7 +519,7 @@ export function IsometricGardenCanvas({
         rightLip: '#274830',
         leftSoil: '#6B4F3B',
         rightSoil: '#553E2E',
-        gridLine: 'rgba(248, 245, 233, 0.22)',
+        gridLine: 'rgba(248, 245, 233, 0.24)',
         stoneBase: '#8C887D',
         stoneHighlight: '#B4B0A4',
         waterFill: '#3D89A8',
@@ -442,7 +528,7 @@ export function IsometricGardenCanvas({
         woodGrain: '#6A472F',
       }
     : {
-        sky: '#E7EFE3',
+        sky: 'rgba(231, 239, 227, 0.55)',
         grassTop: '#92BC7F',
         grassTuft: 'rgba(248, 245, 233, 0.24)',
         grassStroke: '#6D9A5E',
@@ -450,7 +536,7 @@ export function IsometricGardenCanvas({
         rightLip: '#5B844C',
         leftSoil: '#967259',
         rightSoil: '#7D5C46',
-        gridLine: 'rgba(36, 61, 43, 0.22)',
+        gridLine: 'rgba(36, 61, 43, 0.24)',
         stoneBase: '#C8C2B2',
         stoneHighlight: '#E3DEC8',
         waterFill: '#67B8D6',
@@ -502,7 +588,6 @@ export function IsometricGardenCanvas({
       );
     }
 
-    // Default: item-stone-path (flat stepping-stone diamond)
     return (
       <Polygon
         key={key}
@@ -539,7 +624,6 @@ export function IsometricGardenCanvas({
     const w = meta.spriteWidth * meta.visualScale;
     const h = meta.spriteHeight * meta.visualScale;
     const left = originX + centerIso.x - w * meta.anchorX;
-    // Align normalized V2 baseline (anchorY = 0.88) cleanly onto footprint ground center.
     const groundY =
       originY +
       centerIso.y +
@@ -596,6 +680,56 @@ export function IsometricGardenCanvas({
     >
       <GestureDetector gesture={composedGesture}>
         <Animated.View style={[styles.canvasLayer, animatedCameraStyle]}>
+          {/* Non-interactive scenic artboard trees strictly outside the logical grid */}
+          <Image
+            source={gardenArt.garden_environment_oak}
+            resizeMode="contain"
+            pointerEvents="none"
+            style={[
+              styles.sceneryTree,
+              {
+                left: terrainGeometry.top.x - 118,
+                top: terrainGeometry.top.y - 42,
+              },
+            ]}
+          />
+          <Image
+            source={gardenArt.garden_environment_sakura}
+            resizeMode="contain"
+            pointerEvents="none"
+            style={[
+              styles.sceneryTree,
+              {
+                left: terrainGeometry.top.x + 38,
+                top: terrainGeometry.top.y - 38,
+              },
+            ]}
+          />
+          <Image
+            source={gardenArt.garden_decorations_stump}
+            resizeMode="contain"
+            pointerEvents="none"
+            style={[
+              styles.sceneryProp,
+              {
+                left: terrainGeometry.left.x - 42,
+                top: terrainGeometry.left.y - 10,
+              },
+            ]}
+          />
+          <Image
+            source={gardenArt.garden_environment_mushrooms}
+            resizeMode="contain"
+            pointerEvents="none"
+            style={[
+              styles.sceneryProp,
+              {
+                left: terrainGeometry.right.x + 4,
+                top: terrainGeometry.right.y - 6,
+              },
+            ]}
+          />
+
           {/* Continuous procedural isometric terrain & flat 64:32 overlays */}
           <Svg
             width={viewportWidth}
@@ -603,7 +737,6 @@ export function IsometricGardenCanvas({
             style={StyleSheet.absoluteFill}
             pointerEvents="none"
           >
-            {/* Outer perimeter soil cliff walls only */}
             <Polygon
               points={terrainGeometry.leftWallPoints}
               fill={terrainPalette.leftSoil}
@@ -612,14 +745,12 @@ export function IsometricGardenCanvas({
               points={terrainGeometry.rightWallPoints}
               fill={terrainPalette.rightSoil}
             />
-            {/* Continuous grass top surface */}
             <Polygon
               points={terrainGeometry.grassTopPoints}
               fill={terrainPalette.grassTop}
               stroke={terrainPalette.grassStroke}
               strokeWidth={1.5}
             />
-            {/* Soft meadow texture tufts */}
             {terrainGeometry.tufts.map((tuft, idx) => (
               <Ellipse
                 key={`tuft-${idx}`}
@@ -630,7 +761,6 @@ export function IsometricGardenCanvas({
                 fill={terrainPalette.grassTuft}
               />
             ))}
-            {/* Subtle grass lip overhang along outer edge */}
             <Polygon
               points={terrainGeometry.leftLipPoints}
               fill={terrainPalette.leftLip}
@@ -640,7 +770,6 @@ export function IsometricGardenCanvas({
               fill={terrainPalette.rightLip}
             />
 
-            {/* Flat 64:32 placed paths and water overlays (never raised blocks) */}
             {flatTerrainItems.map((item) =>
               renderFlatTerrainSvg(
                 `flat-${item.id}`,
@@ -651,7 +780,6 @@ export function IsometricGardenCanvas({
               ),
             )}
 
-            {/* Flat terrain preview when placing/moving a path or water tile */}
             {placementPreview &&
             isFlatTerrainOverlay(
               placementPreview.itemKind,
@@ -666,7 +794,6 @@ export function IsometricGardenCanvas({
                 )
               : null}
 
-            {/* Subtle logical grid lines — visible ONLY in Edit Mode */}
             {isEditMode
               ? terrainGeometry.gridLines.map((line, index) => (
                   <Line
@@ -681,7 +808,6 @@ export function IsometricGardenCanvas({
                 ))
               : null}
 
-            {/* Selected existing item footprint highlight */}
             {selectedFootprintPoints ? (
               <Polygon
                 points={selectedFootprintPoints}
@@ -691,7 +817,6 @@ export function IsometricGardenCanvas({
               />
             ) : null}
 
-            {/* Active placement / move preview footprint (Green = valid, Red = invalid) */}
             {previewFootprintPoints && placementPreview ? (
               <Polygon
                 points={previewFootprintPoints}
@@ -757,6 +882,18 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     position: 'relative',
+  },
+  sceneryTree: {
+    position: 'absolute',
+    width: 82,
+    height: 82,
+    opacity: 0.92,
+  },
+  sceneryProp: {
+    position: 'absolute',
+    width: 44,
+    height: 44,
+    opacity: 0.9,
   },
   spriteWrapper: {
     position: 'absolute',

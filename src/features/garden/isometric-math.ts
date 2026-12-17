@@ -25,6 +25,8 @@ export interface ViewportSize {
   height: number;
 }
 
+export type PlacementBlockReason = 'ok' | 'out_of_bounds' | 'occupied';
+
 /**
  * Converts logical garden grid coordinates (gridX, gridY) to isometric
  * world-space pixel coordinates where (0, 0) is the top corner of tile (0, 0).
@@ -61,8 +63,33 @@ export function isoToGrid(
 }
 
 /**
- * Converts a touch point in viewport coordinates into exact isometric grid coordinates,
- * inverting React Native's center-anchored camera transform (translateX, translateY, scale).
+ * Forward transform: converts logical grid coordinates (may be fractional, e.g. tile
+ * center gx + 0.5, gy + 0.5) into viewport screen coordinates using the exact same
+ * center-anchored camera transform as React Native and screenPointToGrid.
+ */
+export function gridToScreen(
+  gridX: number,
+  gridY: number,
+  camera: CameraTransform,
+  viewport: ViewportSize,
+  origin: ScreenPoint,
+  tileWidth: number = ISO_TILE_WIDTH,
+  tileHeight: number = ISO_TILE_HEIGHT,
+): ScreenPoint {
+  const iso = gridToIso(gridX, gridY, tileWidth, tileHeight);
+  const localX = origin.x + iso.x;
+  const localY = origin.y + iso.y;
+  const cx = viewport.width / 2;
+  const cy = viewport.height / 2;
+  return {
+    x: cx + camera.translateX + (localX - cx) * camera.scale,
+    y: cy + camera.translateY + (localY - cy) * camera.scale,
+  };
+}
+
+/**
+ * Inverse transform: converts a touch point in viewport coordinates into exact
+ * isometric grid coordinates, inverting gridToScreen.
  */
 export function screenPointToGrid(
   screenX: number,
@@ -81,6 +108,39 @@ export function screenPointToGrid(
   const worldX = localX - origin.x;
   const worldY = localY - origin.y;
   return isoToGrid(worldX, worldY, tileWidth, tileHeight);
+}
+
+/**
+ * Keeps the world point directly beneath the two-finger pinch focal point fixed
+ * on screen while zooming, then clamps to camera bounds.
+ */
+export function computePinchFocalCamera(
+  focalX: number,
+  focalY: number,
+  startCamera: CameraTransform,
+  scaleFactor: number,
+  viewport: ViewportSize,
+  bounds: CameraBounds,
+): CameraTransform {
+  const safeStartScale = Math.max(0.05, startCamera.scale);
+  const nextScale = Math.max(
+    bounds.minScale,
+    Math.min(bounds.maxScale, safeStartScale * scaleFactor),
+  );
+  const cx = viewport.width / 2;
+  const cy = viewport.height / 2;
+  const dx = focalX - cx;
+  const dy = focalY - cy;
+  const localOffsetX = (dx - startCamera.translateX) / safeStartScale;
+  const localOffsetY = (dy - startCamera.translateY) / safeStartScale;
+  const rawX = dx - localOffsetX * nextScale;
+  const rawY = dy - localOffsetY * nextScale;
+
+  return {
+    translateX: Math.max(bounds.minX, Math.min(bounds.maxX, rawX)),
+    translateY: Math.max(bounds.minY, Math.min(bounds.maxY, rawY)),
+    scale: nextScale,
+  };
 }
 
 /**
@@ -146,7 +206,7 @@ export interface CameraBounds {
 
 /**
  * Computes an automatic camera fit supporting the full 6x6 through 16x16 garden range
- * without clipping large boards or imposing an artificial high minimum scale.
+ * while capping max zoom before sprites soften noticeably.
  */
 export function computeCameraFit(
   gardenWidth: number,
@@ -161,8 +221,8 @@ export function computeCameraFit(
     84;
 
   const rawFitScale = Math.min(
-    (viewportWidth * 0.94) / Math.max(1, boardWidth),
-    (viewportHeight * 0.9) / Math.max(1, boardHeight),
+    (viewportWidth * 0.92) / Math.max(1, boardWidth),
+    (viewportHeight * 0.88) / Math.max(1, boardHeight),
   );
   const scale = Math.max(0.22, Math.min(1.25, rawFitScale));
   const maxPanX = Math.max(140, boardWidth * 0.65);
@@ -178,7 +238,7 @@ export function computeCameraFit(
       minY: -maxPanY,
       maxY: maxPanY,
       minScale: Math.min(0.22, scale * 0.8),
-      maxScale: 2.4,
+      maxScale: 2.0,
     },
   };
 }
@@ -197,10 +257,10 @@ export function clampCamera(
 }
 
 /**
- * Client-side preview validator mirroring SQLite's authoritative boundary & collision
- * checks so the editor can highlight valid (green) vs invalid (red) footprints immediately.
+ * Detailed footprint validator returning both validity and exact block reason
+ * so the Garden editor can tell the user why a tile cannot be used.
  */
-export function isFootprintPlacementValid(
+export function validateFootprintPlacement(
   gridX: number,
   gridY: number,
   footprintWidth: number,
@@ -209,14 +269,14 @@ export function isFootprintPlacementValid(
   gardenHeight: number,
   gardenItems: readonly GardenItem[],
   ignoreGardenItemId?: string | null,
-): boolean {
+): { valid: boolean; reason: PlacementBlockReason } {
   if (
     gridX < 0 ||
     gridY < 0 ||
     gridX + footprintWidth > gardenWidth ||
     gridY + footprintHeight > gardenHeight
   ) {
-    return false;
+    return { valid: false, reason: 'out_of_bounds' };
   }
 
   for (const item of gardenItems) {
@@ -230,9 +290,31 @@ export function isFootprintPlacementValid(
       gridY < item.gridY + item.footprintHeight &&
       gridY + footprintHeight > item.gridY;
     if (overlapsX && overlapsY) {
-      return false;
+      return { valid: false, reason: 'occupied' };
     }
   }
 
-  return true;
+  return { valid: true, reason: 'ok' };
+}
+
+export function isFootprintPlacementValid(
+  gridX: number,
+  gridY: number,
+  footprintWidth: number,
+  footprintHeight: number,
+  gardenWidth: number,
+  gardenHeight: number,
+  gardenItems: readonly GardenItem[],
+  ignoreGardenItemId?: string | null,
+): boolean {
+  return validateFootprintPlacement(
+    gridX,
+    gridY,
+    footprintWidth,
+    footprintHeight,
+    gardenWidth,
+    gardenHeight,
+    gardenItems,
+    ignoreGardenItemId,
+  ).valid;
 }

@@ -1,0 +1,2186 @@
+[
+  {
+    "key": "ui_controls_floral",
+    "file": "ui/controls/floral.png",
+    "width": 567,
+    "height": 596,
+    "bounds": [
+      8,
+      8,
+      551,
+      580
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_controls_paper",
+    "file": "ui/controls/paper.png",
+    "width": 552,
+    "height": 570,
+    "bounds": [
+      8,
+      8,
+      536,
+      554
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_controls_timer",
+    "file": "ui/controls/timer.png",
+    "width": 619,
+    "height": 607,
+    "bounds": [
+      8,
+      8,
+      603,
+      591
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_controls_notebook",
+    "file": "ui/controls/notebook.png",
+    "width": 565,
+    "height": 593,
+    "bounds": [
+      8,
+      8,
+      549,
+      577
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "mascot_idle",
+    "file": "mascot/idle.png",
+    "width": 243,
+    "height": 286,
+    "bounds": [
+      8,
+      8,
+      227,
+      270
+    ],
+    "existingKey": "mascot_idle"
+  },
+  {
+    "key": "mascot_success",
+    "file": "mascot/success.png",
+    "width": 286,
+    "height": 295,
+    "bounds": [
+      8,
+      8,
+      270,
+      279
+    ],
+    "existingKey": "mascot_success"
+  },
+  {
+    "key": "mascot_welcome",
+    "file": "mascot/welcome.png",
+    "width": 288,
+    "height": 287,
+    "bounds": [
+      8,
+      8,
+      272,
+      271
+    ],
+    "existingKey": "mascot_welcome"
+  },
+  {
+    "key": "mascot_focus",
+    "file": "mascot/focus.png",
+    "width": 292,
+    "height": 288,
+    "bounds": [
+      8,
+      8,
+      276,
+      272
+    ],
+    "existingKey": "mascot_focus"
+  },
+  {
+    "key": "mascot_growing",
+    "file": "mascot/growing.png",
+    "width": 285,
+    "height": 280,
+    "bounds": [
+      8,
+      8,
+      269,
+      264
+    ],
+    "existingKey": "mascot_growing"
+  },
+  {
+    "key": "mascot_sleep",
+    "file": "mascot/sleep.png",
+    "width": 339,
+    "height": 264,
+    "bounds": [
+      8,
+      8,
+      323,
+      248
+    ],
+    "existingKey": "mascot_sleep"
+  },
+  {
+    "key": "mascot_celebrate",
+    "file": "mascot/celebrate.png",
+    "width": 318,
+    "height": 269,
+    "bounds": [
+      8,
+      8,
+      302,
+      253
+    ],
+    "existingKey": "mascot_celebrate"
+  },
+  {
+    "key": "mascot_portrait",
+    "file": "mascot/portrait.png",
+    "width": 282,
+    "height": 285,
+    "bounds": [
+      8,
+      8,
+      266,
+      269
+    ],
+    "existingKey": "mascot_portrait"
+  },
+  {
+    "key": "mascot_walk_01",
+    "file": "mascot/walk-01.png",
+    "width": 260,
+    "height": 280,
+    "bounds": [
+      23,
+      20,
+      214,
+      252
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "mascot_walk_02",
+    "file": "mascot/walk-02.png",
+    "width": 260,
+    "height": 280,
+    "bounds": [
+      30,
+      22,
+      199,
+      250
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "mascot_walk_03",
+    "file": "mascot/walk-03.png",
+    "width": 260,
+    "height": 280,
+    "bounds": [
+      30,
+      22,
+      199,
+      250
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "mascot_break",
+    "file": "mascot/break.png",
+    "width": 320,
+    "height": 212,
+    "bounds": [
+      8,
+      8,
+      304,
+      196
+    ],
+    "existingKey": "mascot_break"
+  },
+  {
+    "key": "garden_decorations_cottage",
+    "file": "garden/decorations/cottage.png",
+    "width": 285,
+    "height": 295,
+    "bounds": [
+      8,
+      8,
+      269,
+      279
+    ],
+    "existingKey": "garden_decorations_cottage"
+  },
+  {
+    "key": "garden_decorations_greenhouse",
+    "file": "garden/decorations/greenhouse.png",
+    "width": 279,
+    "height": 300,
+    "bounds": [
+      8,
+      8,
+      263,
+      284
+    ],
+    "existingKey": "garden_decorations_greenhouse"
+  },
+  {
+    "key": "garden_decorations_windmill",
+    "file": "garden/decorations/windmill.png",
+    "width": 248,
+    "height": 319,
+    "bounds": [
+      8,
+      8,
+      232,
+      303
+    ],
+    "existingKey": "garden_decorations_windmill"
+  },
+  {
+    "key": "garden_decorations_well",
+    "file": "garden/decorations/well.png",
+    "width": 231,
+    "height": 276,
+    "bounds": [
+      8,
+      8,
+      215,
+      260
+    ],
+    "existingKey": "garden_decorations_well"
+  },
+  {
+    "key": "garden_decorations_bench",
+    "file": "garden/decorations/bench.png",
+    "width": 270,
+    "height": 245,
+    "bounds": [
+      8,
+      8,
+      254,
+      229
+    ],
+    "existingKey": "garden_decorations_bench"
+  },
+  {
+    "key": "garden_decorations_lantern",
+    "file": "garden/decorations/lantern.png",
+    "width": 172,
+    "height": 260,
+    "bounds": [
+      8,
+      8,
+      156,
+      244
+    ],
+    "existingKey": "garden_decorations_lantern"
+  },
+  {
+    "key": "garden_decorations_fence",
+    "file": "garden/decorations/fence.png",
+    "width": 237,
+    "height": 215,
+    "bounds": [
+      8,
+      8,
+      221,
+      199
+    ],
+    "existingKey": "garden_decorations_fence"
+  },
+  {
+    "key": "garden_decorations_flower_arch",
+    "file": "garden/decorations/flower-arch.png",
+    "width": 283,
+    "height": 259,
+    "bounds": [
+      8,
+      8,
+      267,
+      243
+    ],
+    "existingKey": "garden_decorations_flower_arch"
+  },
+  {
+    "key": "garden_decorations_fountain",
+    "file": "garden/decorations/fountain.png",
+    "width": 299,
+    "height": 259,
+    "bounds": [
+      8,
+      8,
+      283,
+      243
+    ],
+    "existingKey": "garden_decorations_fountain"
+  },
+  {
+    "key": "garden_decorations_stump",
+    "file": "garden/decorations/stump.png",
+    "width": 292,
+    "height": 215,
+    "bounds": [
+      8,
+      8,
+      276,
+      199
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "garden_decorations_wood_crate",
+    "file": "garden/decorations/wood-crate.png",
+    "width": 216,
+    "height": 232,
+    "bounds": [
+      8,
+      8,
+      200,
+      216
+    ],
+    "existingKey": "garden_decorations_wood_crate"
+  },
+  {
+    "key": "garden_decorations_sign",
+    "file": "garden/decorations/sign.png",
+    "width": 226,
+    "height": 228,
+    "bounds": [
+      8,
+      8,
+      210,
+      212
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "garden_decorations_potted_plant",
+    "file": "garden/decorations/potted-plant.png",
+    "width": 216,
+    "height": 248,
+    "bounds": [
+      8,
+      8,
+      200,
+      232
+    ],
+    "existingKey": "garden_decorations_potted_plant"
+  },
+  {
+    "key": "garden_decorations_flower_planter",
+    "file": "garden/decorations/flower-planter.png",
+    "width": 285,
+    "height": 241,
+    "bounds": [
+      8,
+      8,
+      269,
+      225
+    ],
+    "existingKey": "garden_decorations_flower_planter"
+  },
+  {
+    "key": "garden_decorations_rock_flowers",
+    "file": "garden/decorations/rock-flowers.png",
+    "width": 288,
+    "height": 214,
+    "bounds": [
+      8,
+      8,
+      272,
+      198
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "garden_decorations_dock",
+    "file": "garden/decorations/dock.png",
+    "width": 276,
+    "height": 228,
+    "bounds": [
+      8,
+      8,
+      260,
+      212
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "garden_tiles_grass",
+    "file": "garden/tiles/grass.png",
+    "width": 263,
+    "height": 219,
+    "bounds": [
+      8,
+      8,
+      247,
+      203
+    ],
+    "existingKey": "garden_tiles_grass"
+  },
+  {
+    "key": "garden_tiles_soil",
+    "file": "garden/tiles/soil.png",
+    "width": 262,
+    "height": 219,
+    "bounds": [
+      8,
+      8,
+      246,
+      203
+    ],
+    "existingKey": "garden_tiles_soil"
+  },
+  {
+    "key": "garden_tiles_furrows",
+    "file": "garden/tiles/furrows.png",
+    "width": 272,
+    "height": 221,
+    "bounds": [
+      8,
+      8,
+      256,
+      205
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "garden_tiles_stone",
+    "file": "garden/tiles/stone.png",
+    "width": 265,
+    "height": 220,
+    "bounds": [
+      8,
+      8,
+      249,
+      204
+    ],
+    "existingKey": "garden_tiles_stone"
+  },
+  {
+    "key": "garden_tiles_water",
+    "file": "garden/tiles/water.png",
+    "width": 266,
+    "height": 216,
+    "bounds": [
+      8,
+      8,
+      250,
+      200
+    ],
+    "existingKey": "garden_tiles_water"
+  },
+  {
+    "key": "garden_tiles_wood_flat",
+    "file": "garden/tiles/wood-flat.png",
+    "width": 265,
+    "height": 215,
+    "bounds": [
+      8,
+      8,
+      249,
+      199
+    ],
+    "existingKey": "garden_tiles_wood_flat"
+  },
+  {
+    "key": "garden_tiles_steps",
+    "file": "garden/tiles/steps.png",
+    "width": 256,
+    "height": 204,
+    "bounds": [
+      8,
+      8,
+      240,
+      188
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "garden_environment_rock",
+    "file": "garden/environment/rock.png",
+    "width": 280,
+    "height": 204,
+    "bounds": [
+      8,
+      8,
+      264,
+      188
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "garden_tiles_flower_yellow",
+    "file": "garden/tiles/flower-yellow.png",
+    "width": 267,
+    "height": 213,
+    "bounds": [
+      8,
+      8,
+      251,
+      197
+    ],
+    "existingKey": "garden_tiles_flower_yellow"
+  },
+  {
+    "key": "garden_environment_oak",
+    "file": "garden/environment/oak.png",
+    "width": 264,
+    "height": 272,
+    "bounds": [
+      8,
+      8,
+      248,
+      256
+    ],
+    "existingKey": "garden_environment_oak"
+  },
+  {
+    "key": "garden_environment_sakura",
+    "file": "garden/environment/sakura.png",
+    "width": 271,
+    "height": 261,
+    "bounds": [
+      8,
+      8,
+      255,
+      245
+    ],
+    "existingKey": "garden_environment_sakura"
+  },
+  {
+    "key": "garden_environment_apple",
+    "file": "garden/environment/apple.png",
+    "width": 271,
+    "height": 267,
+    "bounds": [
+      8,
+      8,
+      255,
+      251
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "garden_environment_pine",
+    "file": "garden/environment/pine.png",
+    "width": 220,
+    "height": 258,
+    "bounds": [
+      8,
+      8,
+      204,
+      242
+    ],
+    "existingKey": "garden_environment_pine"
+  },
+  {
+    "key": "garden_environment_grass_tuft",
+    "file": "garden/environment/grass-tuft.png",
+    "width": 244,
+    "height": 155,
+    "bounds": [
+      8,
+      8,
+      228,
+      139
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "garden_tiles_flower_pink",
+    "file": "garden/tiles/flower-pink.png",
+    "width": 257,
+    "height": 196,
+    "bounds": [
+      8,
+      8,
+      241,
+      180
+    ],
+    "existingKey": "garden_tiles_flower_pink"
+  },
+  {
+    "key": "garden_environment_mushrooms",
+    "file": "garden/environment/mushrooms.png",
+    "width": 260,
+    "height": 206,
+    "bounds": [
+      8,
+      8,
+      244,
+      190
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_controls_green",
+    "file": "ui/controls/green.png",
+    "width": 308,
+    "height": 148,
+    "bounds": [
+      8,
+      8,
+      292,
+      132
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_controls_gold",
+    "file": "ui/controls/gold.png",
+    "width": 298,
+    "height": 121,
+    "bounds": [
+      8,
+      8,
+      282,
+      105
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_controls_cream",
+    "file": "ui/controls/cream.png",
+    "width": 301,
+    "height": 121,
+    "bounds": [
+      8,
+      8,
+      285,
+      105
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_controls_wood",
+    "file": "ui/controls/wood.png",
+    "width": 305,
+    "height": 121,
+    "bounds": [
+      8,
+      8,
+      289,
+      105
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_controls_track",
+    "file": "ui/controls/track.png",
+    "width": 310,
+    "height": 102,
+    "bounds": [
+      8,
+      8,
+      294,
+      86
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_controls_fill",
+    "file": "ui/controls/fill.png",
+    "width": 297,
+    "height": 69,
+    "bounds": [
+      8,
+      8,
+      281,
+      53
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_controls_shop_sign",
+    "file": "ui/controls/shop-sign.png",
+    "width": 313,
+    "height": 168,
+    "bounds": [
+      8,
+      8,
+      297,
+      152
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_controls_awning",
+    "file": "ui/controls/awning.png",
+    "width": 312,
+    "height": 115,
+    "bounds": [
+      8,
+      8,
+      296,
+      99
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_controls_play",
+    "file": "ui/controls/play.png",
+    "width": 218,
+    "height": 226,
+    "bounds": [
+      8,
+      8,
+      202,
+      210
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_controls_pause",
+    "file": "ui/controls/pause.png",
+    "width": 219,
+    "height": 226,
+    "bounds": [
+      8,
+      8,
+      203,
+      210
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_controls_stop",
+    "file": "ui/controls/stop.png",
+    "width": 221,
+    "height": 227,
+    "bounds": [
+      8,
+      8,
+      205,
+      211
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_controls_expand",
+    "file": "ui/controls/expand.png",
+    "width": 221,
+    "height": 226,
+    "bounds": [
+      8,
+      8,
+      205,
+      210
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_icons_leaf",
+    "file": "ui/icons/leaf.png",
+    "width": 189,
+    "height": 188,
+    "bounds": [
+      8,
+      8,
+      173,
+      172
+    ],
+    "existingKey": "ui_icons_leaf"
+  },
+  {
+    "key": "ui_icons_dew",
+    "file": "ui/icons/dew.png",
+    "width": 165,
+    "height": 204,
+    "bounds": [
+      8,
+      8,
+      149,
+      188
+    ],
+    "existingKey": "ui_icons_dew"
+  },
+  {
+    "key": "ui_icons_star",
+    "file": "ui/icons/star.png",
+    "width": 206,
+    "height": 193,
+    "bounds": [
+      8,
+      8,
+      190,
+      177
+    ],
+    "existingKey": "ui_icons_star"
+  },
+  {
+    "key": "ui_icons_plus",
+    "file": "ui/icons/plus.png",
+    "width": 180,
+    "height": 179,
+    "bounds": [
+      8,
+      8,
+      164,
+      163
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "effects_heart",
+    "file": "effects/heart.png",
+    "width": 206,
+    "height": 177,
+    "bounds": [
+      8,
+      8,
+      190,
+      161
+    ],
+    "existingKey": "effects_heart"
+  },
+  {
+    "key": "ui_icons_home",
+    "file": "ui/icons/home.png",
+    "width": 199,
+    "height": 180,
+    "bounds": [
+      8,
+      8,
+      183,
+      164
+    ],
+    "existingKey": "ui_icons_home"
+  },
+  {
+    "key": "ui_icons_garden",
+    "file": "ui/icons/garden.png",
+    "width": 201,
+    "height": 164,
+    "bounds": [
+      8,
+      8,
+      185,
+      148
+    ],
+    "existingKey": "ui_icons_garden"
+  },
+  {
+    "key": "ui_icons_inventory",
+    "file": "ui/icons/inventory.png",
+    "width": 196,
+    "height": 181,
+    "bounds": [
+      8,
+      8,
+      180,
+      165
+    ],
+    "existingKey": "ui_icons_inventory"
+  },
+  {
+    "key": "ui_icons_shop",
+    "file": "ui/icons/shop.png",
+    "width": 211,
+    "height": 173,
+    "bounds": [
+      8,
+      8,
+      195,
+      157
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_icons_stats",
+    "file": "ui/icons/stats.png",
+    "width": 188,
+    "height": 167,
+    "bounds": [
+      8,
+      8,
+      172,
+      151
+    ],
+    "existingKey": "ui_icons_stats"
+  },
+  {
+    "key": "ui_icons_collection",
+    "file": "ui/icons/collection.png",
+    "width": 216,
+    "height": 171,
+    "bounds": [
+      8,
+      8,
+      200,
+      155
+    ],
+    "existingKey": "ui_icons_collection"
+  },
+  {
+    "key": "ui_icons_settings",
+    "file": "ui/icons/settings.png",
+    "width": 195,
+    "height": 188,
+    "bounds": [
+      8,
+      8,
+      179,
+      172
+    ],
+    "existingKey": "ui_icons_settings"
+  },
+  {
+    "key": "ui_icons_timer",
+    "file": "ui/icons/timer.png",
+    "width": 195,
+    "height": 195,
+    "bounds": [
+      8,
+      8,
+      179,
+      179
+    ],
+    "existingKey": "ui_icons_timer"
+  },
+  {
+    "key": "ui_icons_profile",
+    "file": "ui/icons/profile.png",
+    "width": 206,
+    "height": 201,
+    "bounds": [
+      8,
+      8,
+      190,
+      185
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_icons_trophy",
+    "file": "ui/icons/trophy.png",
+    "width": 221,
+    "height": 195,
+    "bounds": [
+      8,
+      8,
+      205,
+      179
+    ],
+    "existingKey": "ui_icons_trophy"
+  },
+  {
+    "key": "ui_icons_check",
+    "file": "ui/icons/check.png",
+    "width": 192,
+    "height": 159,
+    "bounds": [
+      8,
+      8,
+      176,
+      143
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_icons_close",
+    "file": "ui/icons/close.png",
+    "width": 176,
+    "height": 168,
+    "bounds": [
+      8,
+      8,
+      160,
+      152
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_icons_watering_can",
+    "file": "ui/icons/watering-can.png",
+    "width": 250,
+    "height": 174,
+    "bounds": [
+      8,
+      8,
+      234,
+      158
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_icons_seed",
+    "file": "ui/icons/seed.png",
+    "width": 196,
+    "height": 190,
+    "bounds": [
+      8,
+      8,
+      180,
+      174
+    ],
+    "existingKey": "ui_icons_seed"
+  },
+  {
+    "key": "ui_icons_shovel",
+    "file": "ui/icons/shovel.png",
+    "width": 180,
+    "height": 210,
+    "bounds": [
+      8,
+      8,
+      164,
+      194
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "effects_sparkle",
+    "file": "effects/sparkle.png",
+    "width": 185,
+    "height": 194,
+    "bounds": [
+      8,
+      8,
+      169,
+      178
+    ],
+    "existingKey": "effects_sparkle"
+  },
+  {
+    "key": "effects_leaf_swirl",
+    "file": "effects/leaf-swirl.png",
+    "width": 200,
+    "height": 171,
+    "bounds": [
+      8,
+      8,
+      184,
+      155
+    ],
+    "existingKey": "effects_leaf_swirl"
+  },
+  {
+    "key": "effects_petal",
+    "file": "effects/petal.png",
+    "width": 173,
+    "height": 170,
+    "bounds": [
+      8,
+      8,
+      157,
+      154
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "ui_icons_gift",
+    "file": "ui/icons/gift.png",
+    "width": 211,
+    "height": 200,
+    "bounds": [
+      8,
+      8,
+      195,
+      184
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "effects_coin",
+    "file": "effects/coin.png",
+    "width": 204,
+    "height": 200,
+    "bounds": [
+      8,
+      8,
+      188,
+      184
+    ],
+    "existingKey": "effects_coin"
+  },
+  {
+    "key": "plants_sunflower_1_seedling",
+    "file": "plants/sunflower/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      106,
+      199,
+      124,
+      97
+    ],
+    "existingKey": "plants_sunflower_1_seedling"
+  },
+  {
+    "key": "plants_sunflower_2_sprout",
+    "file": "plants/sunflower/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      65,
+      130,
+      206,
+      166
+    ],
+    "existingKey": "plants_sunflower_2_sprout"
+  },
+  {
+    "key": "plants_sunflower_3_young",
+    "file": "plants/sunflower/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      67,
+      84,
+      202,
+      212
+    ],
+    "existingKey": "plants_sunflower_3_young"
+  },
+  {
+    "key": "plants_sunflower_4_mature",
+    "file": "plants/sunflower/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      50,
+      37,
+      236,
+      259
+    ],
+    "existingKey": "plants_sunflower_4_mature"
+  },
+  {
+    "key": "plants_hydrangea_1_seedling",
+    "file": "plants/hydrangea/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      101,
+      188,
+      134,
+      108
+    ],
+    "existingKey": "plants_hydrangea_1_seedling"
+  },
+  {
+    "key": "plants_hydrangea_2_sprout",
+    "file": "plants/hydrangea/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      62,
+      115,
+      211,
+      181
+    ],
+    "existingKey": "plants_hydrangea_2_sprout"
+  },
+  {
+    "key": "plants_hydrangea_3_young",
+    "file": "plants/hydrangea/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      47,
+      84,
+      241,
+      212
+    ],
+    "existingKey": "plants_hydrangea_3_young"
+  },
+  {
+    "key": "plants_hydrangea_4_mature",
+    "file": "plants/hydrangea/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      33,
+      37,
+      269,
+      259
+    ],
+    "existingKey": "plants_hydrangea_4_mature"
+  },
+  {
+    "key": "plants_strawberry_1_seedling",
+    "file": "plants/strawberry/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      95,
+      186,
+      146,
+      110
+    ],
+    "existingKey": "plants_strawberry_1_seedling"
+  },
+  {
+    "key": "plants_strawberry_2_sprout",
+    "file": "plants/strawberry/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      59,
+      119,
+      218,
+      177
+    ],
+    "existingKey": "plants_strawberry_2_sprout"
+  },
+  {
+    "key": "plants_strawberry_3_young",
+    "file": "plants/strawberry/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      43,
+      85,
+      250,
+      211
+    ],
+    "existingKey": "plants_strawberry_3_young"
+  },
+  {
+    "key": "plants_strawberry_4_mature",
+    "file": "plants/strawberry/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      26,
+      63,
+      283,
+      233
+    ],
+    "existingKey": "plants_strawberry_4_mature"
+  },
+  {
+    "key": "plants_lavender_1_seedling",
+    "file": "plants/lavender/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      95,
+      173,
+      145,
+      123
+    ],
+    "existingKey": "plants_lavender_1_seedling"
+  },
+  {
+    "key": "plants_lavender_2_sprout",
+    "file": "plants/lavender/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      64,
+      120,
+      207,
+      176
+    ],
+    "existingKey": "plants_lavender_2_sprout"
+  },
+  {
+    "key": "plants_lavender_3_young",
+    "file": "plants/lavender/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      62,
+      74,
+      212,
+      222
+    ],
+    "existingKey": "plants_lavender_3_young"
+  },
+  {
+    "key": "plants_lavender_4_mature",
+    "file": "plants/lavender/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      34,
+      40,
+      268,
+      256
+    ],
+    "existingKey": "plants_lavender_4_mature"
+  },
+  {
+    "key": "plants_clover_1_seedling",
+    "file": "plants/clover/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      99,
+      173,
+      138,
+      123
+    ],
+    "existingKey": "plants_clover_1_seedling"
+  },
+  {
+    "key": "plants_clover_2_sprout",
+    "file": "plants/clover/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      76,
+      113,
+      183,
+      183
+    ],
+    "existingKey": "plants_clover_2_sprout"
+  },
+  {
+    "key": "plants_clover_3_young",
+    "file": "plants/clover/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      49,
+      79,
+      238,
+      217
+    ],
+    "existingKey": "plants_clover_3_young"
+  },
+  {
+    "key": "plants_clover_4_mature",
+    "file": "plants/clover/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      32,
+      51,
+      271,
+      245
+    ],
+    "existingKey": "plants_clover_4_mature"
+  },
+  {
+    "key": "plants_daisy_1_seedling",
+    "file": "plants/daisy/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      99,
+      176,
+      138,
+      120
+    ],
+    "existingKey": "plants_daisy_1_seedling"
+  },
+  {
+    "key": "plants_daisy_2_sprout",
+    "file": "plants/daisy/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      63,
+      123,
+      209,
+      173
+    ],
+    "existingKey": "plants_daisy_2_sprout"
+  },
+  {
+    "key": "plants_daisy_3_young",
+    "file": "plants/daisy/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      51,
+      90,
+      233,
+      206
+    ],
+    "existingKey": "plants_daisy_3_young"
+  },
+  {
+    "key": "plants_daisy_4_mature",
+    "file": "plants/daisy/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      29,
+      64,
+      278,
+      232
+    ],
+    "existingKey": "plants_daisy_4_mature"
+  },
+  {
+    "key": "plants_mint_1_seedling",
+    "file": "plants/mint/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      90,
+      168,
+      155,
+      128
+    ],
+    "existingKey": "plants_mint_1_seedling"
+  },
+  {
+    "key": "plants_mint_2_sprout",
+    "file": "plants/mint/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      62,
+      113,
+      212,
+      183
+    ],
+    "existingKey": "plants_mint_2_sprout"
+  },
+  {
+    "key": "plants_mint_3_young",
+    "file": "plants/mint/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      45,
+      66,
+      246,
+      230
+    ],
+    "existingKey": "plants_mint_3_young"
+  },
+  {
+    "key": "plants_mint_4_mature",
+    "file": "plants/mint/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      22,
+      42,
+      291,
+      254
+    ],
+    "existingKey": "plants_mint_4_mature"
+  },
+  {
+    "key": "plants_basil_1_seedling",
+    "file": "plants/basil/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      83,
+      176,
+      169,
+      120
+    ],
+    "existingKey": "plants_basil_1_seedling"
+  },
+  {
+    "key": "plants_basil_2_sprout",
+    "file": "plants/basil/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      63,
+      128,
+      210,
+      168
+    ],
+    "existingKey": "plants_basil_2_sprout"
+  },
+  {
+    "key": "plants_basil_3_young",
+    "file": "plants/basil/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      50,
+      83,
+      235,
+      213
+    ],
+    "existingKey": "plants_basil_3_young"
+  },
+  {
+    "key": "plants_basil_4_mature",
+    "file": "plants/basil/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      31,
+      47,
+      274,
+      249
+    ],
+    "existingKey": "plants_basil_4_mature"
+  },
+  {
+    "key": "plants_succulent_1_seedling",
+    "file": "plants/succulent/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      103,
+      181,
+      130,
+      115
+    ],
+    "existingKey": "plants_succulent_1_seedling"
+  },
+  {
+    "key": "plants_succulent_2_sprout",
+    "file": "plants/succulent/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      69,
+      131,
+      198,
+      165
+    ],
+    "existingKey": "plants_succulent_2_sprout"
+  },
+  {
+    "key": "plants_succulent_3_young",
+    "file": "plants/succulent/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      52,
+      101,
+      232,
+      195
+    ],
+    "existingKey": "plants_succulent_3_young"
+  },
+  {
+    "key": "plants_succulent_4_mature",
+    "file": "plants/succulent/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      37,
+      58,
+      261,
+      238
+    ],
+    "existingKey": "plants_succulent_4_mature"
+  },
+  {
+    "key": "plants_tulip_1_seedling",
+    "file": "plants/tulip/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      102,
+      180,
+      131,
+      116
+    ],
+    "existingKey": "plants_tulip_1_seedling"
+  },
+  {
+    "key": "plants_tulip_2_sprout",
+    "file": "plants/tulip/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      72,
+      129,
+      192,
+      167
+    ],
+    "existingKey": "plants_tulip_2_sprout"
+  },
+  {
+    "key": "plants_tulip_3_young",
+    "file": "plants/tulip/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      62,
+      72,
+      211,
+      224
+    ],
+    "existingKey": "plants_tulip_3_young"
+  },
+  {
+    "key": "plants_tulip_4_mature",
+    "file": "plants/tulip/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      36,
+      40,
+      264,
+      256
+    ],
+    "existingKey": "plants_tulip_4_mature"
+  },
+  {
+    "key": "plants_cactus_1_seedling",
+    "file": "plants/cactus/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      108,
+      198,
+      119,
+      98
+    ],
+    "existingKey": "plants_cactus_1_seedling"
+  },
+  {
+    "key": "plants_cactus_2_sprout",
+    "file": "plants/cactus/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      71,
+      128,
+      194,
+      168
+    ],
+    "existingKey": "plants_cactus_2_sprout"
+  },
+  {
+    "key": "plants_cactus_3_young",
+    "file": "plants/cactus/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      70,
+      91,
+      195,
+      205
+    ],
+    "existingKey": "plants_cactus_3_young"
+  },
+  {
+    "key": "plants_cactus_4_mature",
+    "file": "plants/cactus/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      43,
+      51,
+      250,
+      245
+    ],
+    "existingKey": "plants_cactus_4_mature"
+  },
+  {
+    "key": "plants_green_tea_1_seedling",
+    "file": "plants/green-tea/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      80,
+      171,
+      176,
+      125
+    ],
+    "existingKey": "plants_green_tea_1_seedling"
+  },
+  {
+    "key": "plants_green_tea_2_sprout",
+    "file": "plants/green-tea/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      57,
+      110,
+      221,
+      186
+    ],
+    "existingKey": "plants_green_tea_2_sprout"
+  },
+  {
+    "key": "plants_green_tea_3_young",
+    "file": "plants/green-tea/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      38,
+      74,
+      259,
+      222
+    ],
+    "existingKey": "plants_green_tea_3_young"
+  },
+  {
+    "key": "plants_green_tea_4_mature",
+    "file": "plants/green-tea/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      21,
+      47,
+      294,
+      249
+    ],
+    "existingKey": "plants_green_tea_4_mature"
+  },
+  {
+    "key": "plants_blueberry_1_seedling",
+    "file": "plants/blueberry/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      97,
+      184,
+      141,
+      112
+    ],
+    "existingKey": "plants_blueberry_1_seedling"
+  },
+  {
+    "key": "plants_blueberry_2_sprout",
+    "file": "plants/blueberry/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      70,
+      143,
+      195,
+      153
+    ],
+    "existingKey": "plants_blueberry_2_sprout"
+  },
+  {
+    "key": "plants_blueberry_3_young",
+    "file": "plants/blueberry/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      47,
+      94,
+      242,
+      202
+    ],
+    "existingKey": "plants_blueberry_3_young"
+  },
+  {
+    "key": "plants_blueberry_4_mature",
+    "file": "plants/blueberry/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      30,
+      63,
+      276,
+      233
+    ],
+    "existingKey": "plants_blueberry_4_mature"
+  },
+  {
+    "key": "plants_poppy_1_seedling",
+    "file": "plants/poppy/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      107,
+      178,
+      121,
+      118
+    ],
+    "existingKey": "plants_poppy_1_seedling"
+  },
+  {
+    "key": "plants_poppy_2_sprout",
+    "file": "plants/poppy/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      50,
+      128,
+      236,
+      168
+    ],
+    "existingKey": "plants_poppy_2_sprout"
+  },
+  {
+    "key": "plants_poppy_3_young",
+    "file": "plants/poppy/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      50,
+      72,
+      236,
+      224
+    ],
+    "existingKey": "plants_poppy_3_young"
+  },
+  {
+    "key": "plants_poppy_4_mature",
+    "file": "plants/poppy/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      34,
+      22,
+      268,
+      274
+    ],
+    "existingKey": "plants_poppy_4_mature"
+  },
+  {
+    "key": "plants_lily_1_seedling",
+    "file": "plants/lily/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      83,
+      181,
+      169,
+      115
+    ],
+    "existingKey": "plants_lily_1_seedling"
+  },
+  {
+    "key": "plants_lily_2_sprout",
+    "file": "plants/lily/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      50,
+      115,
+      236,
+      181
+    ],
+    "existingKey": "plants_lily_2_sprout"
+  },
+  {
+    "key": "plants_lily_3_young",
+    "file": "plants/lily/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      47,
+      66,
+      242,
+      230
+    ],
+    "existingKey": "plants_lily_3_young"
+  },
+  {
+    "key": "plants_lily_4_mature",
+    "file": "plants/lily/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      21,
+      45,
+      293,
+      251
+    ],
+    "existingKey": "plants_lily_4_mature"
+  },
+  {
+    "key": "plants_licorice_1_seedling",
+    "file": "plants/licorice/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      102,
+      180,
+      131,
+      116
+    ],
+    "existingKey": "plants_licorice_1_seedling"
+  },
+  {
+    "key": "plants_licorice_2_sprout",
+    "file": "plants/licorice/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      50,
+      116,
+      235,
+      180
+    ],
+    "existingKey": "plants_licorice_2_sprout"
+  },
+  {
+    "key": "plants_licorice_3_young",
+    "file": "plants/licorice/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      41,
+      73,
+      254,
+      223
+    ],
+    "existingKey": "plants_licorice_3_young"
+  },
+  {
+    "key": "plants_licorice_4_mature",
+    "file": "plants/licorice/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      21,
+      25,
+      293,
+      271
+    ],
+    "existingKey": "plants_licorice_4_mature"
+  },
+  {
+    "key": "plants_rose_1_seedling",
+    "file": "plants/rose/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      105,
+      186,
+      126,
+      110
+    ],
+    "existingKey": "plants_rose_1_seedling"
+  },
+  {
+    "key": "plants_rose_2_sprout",
+    "file": "plants/rose/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      77,
+      135,
+      181,
+      161
+    ],
+    "existingKey": "plants_rose_2_sprout"
+  },
+  {
+    "key": "plants_rose_3_young",
+    "file": "plants/rose/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      45,
+      96,
+      245,
+      200
+    ],
+    "existingKey": "plants_rose_3_young"
+  },
+  {
+    "key": "plants_rose_4_mature",
+    "file": "plants/rose/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      29,
+      78,
+      278,
+      218
+    ],
+    "existingKey": "plants_rose_4_mature"
+  },
+  {
+    "key": "plants_honeysuckle_1_seedling",
+    "file": "plants/honeysuckle/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      109,
+      187,
+      118,
+      109
+    ],
+    "existingKey": "plants_honeysuckle_1_seedling"
+  },
+  {
+    "key": "plants_honeysuckle_2_sprout",
+    "file": "plants/honeysuckle/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      64,
+      143,
+      207,
+      153
+    ],
+    "existingKey": "plants_honeysuckle_2_sprout"
+  },
+  {
+    "key": "plants_honeysuckle_3_young",
+    "file": "plants/honeysuckle/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      47,
+      93,
+      241,
+      203
+    ],
+    "existingKey": "plants_honeysuckle_3_young"
+  },
+  {
+    "key": "plants_honeysuckle_4_mature",
+    "file": "plants/honeysuckle/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      24,
+      58,
+      288,
+      238
+    ],
+    "existingKey": "plants_honeysuckle_4_mature"
+  },
+  {
+    "key": "plants_magnolia_1_seedling",
+    "file": "plants/magnolia/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      107,
+      194,
+      122,
+      102
+    ],
+    "existingKey": "plants_magnolia_1_seedling"
+  },
+  {
+    "key": "plants_magnolia_2_sprout",
+    "file": "plants/magnolia/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      69,
+      123,
+      198,
+      173
+    ],
+    "existingKey": "plants_magnolia_2_sprout"
+  },
+  {
+    "key": "plants_magnolia_3_young",
+    "file": "plants/magnolia/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      44,
+      70,
+      247,
+      226
+    ],
+    "existingKey": "plants_magnolia_3_young"
+  },
+  {
+    "key": "plants_magnolia_4_mature",
+    "file": "plants/magnolia/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      11,
+      40,
+      313,
+      256
+    ],
+    "existingKey": "plants_magnolia_4_mature"
+  },
+  {
+    "key": "plants_cherry_blossom_1_seedling",
+    "file": "plants/cherry-blossom/1-seedling.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      115,
+      192,
+      106,
+      104
+    ],
+    "existingKey": "plants_cherry_blossom_1_seedling"
+  },
+  {
+    "key": "plants_cherry_blossom_2_sprout",
+    "file": "plants/cherry-blossom/2-sprout.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      65,
+      101,
+      205,
+      195
+    ],
+    "existingKey": "plants_cherry_blossom_2_sprout"
+  },
+  {
+    "key": "plants_cherry_blossom_3_young",
+    "file": "plants/cherry-blossom/3-young.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      47,
+      63,
+      241,
+      233
+    ],
+    "existingKey": "plants_cherry_blossom_3_young"
+  },
+  {
+    "key": "plants_cherry_blossom_4_mature",
+    "file": "plants/cherry-blossom/4-mature.png",
+    "width": 336,
+    "height": 304,
+    "bounds": [
+      12,
+      22,
+      311,
+      274
+    ],
+    "existingKey": "plants_cherry_blossom_4_mature"
+  },
+  {
+    "key": "backgrounds_day",
+    "file": "backgrounds/day.png",
+    "width": 508,
+    "height": 1024,
+    "bounds": [
+      0,
+      0,
+      508,
+      1024
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "backgrounds_sunset",
+    "file": "backgrounds/sunset.png",
+    "width": 508,
+    "height": 1024,
+    "bounds": [
+      0,
+      0,
+      508,
+      1024
+    ],
+    "existingKey": null
+  },
+  {
+    "key": "backgrounds_night",
+    "file": "backgrounds/night.png",
+    "width": 508,
+    "height": 1024,
+    "bounds": [
+      0,
+      0,
+      508,
+      1024
+    ],
+    "existingKey": null
+  }
+]

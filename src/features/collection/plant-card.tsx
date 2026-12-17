@@ -78,13 +78,13 @@ const styles = StyleSheet.create({
   },
   artStage: {
     width: '100%',
-    height: 102,
+    height: 98,
     alignItems: 'center',
     justifyContent: 'center',
   },
   image: {
-    width: 92,
-    height: 92,
+    width: 96,
+    height: 87,
   },
   metaBlock: {
     gap: 5,

@@ -9,7 +9,7 @@ import {
   type ImageSourcePropType,
 } from 'react-native';
 
-import { focumoriAssets } from '@/assets/focumori';
+import { focumoriAssets, gardenArt } from '@/assets/focumori';
 
 export type MoriAnimationMode =
   | 'idle'
@@ -26,30 +26,27 @@ export type MoriAnimationMode =
   | 'walk';
 
 /**
- * Approved V2 4-frame walk sequence (normalized 256×256 canvas, anchor 0.5, 0.88).
- * Note: Legacy read/water/celebrate sequences were not regenerated in Artwork V2
- * and contain visible halo/blur defects, so those states use approved static poses
- * until clean replacement sequences are delivered.
+ * Artboard walk cycle following the 1-2-3-2 frame order with consistent line style.
  */
 const WALK_FRAMES: readonly ImageSourcePropType[] = [
-  focumoriAssets.mascot_animations_walk_01,
-  focumoriAssets.mascot_animations_walk_02,
-  focumoriAssets.mascot_animations_walk_03,
-  focumoriAssets.mascot_animations_walk_04,
+  gardenArt.mascot_walk_01,
+  gardenArt.mascot_walk_02,
+  gardenArt.mascot_walk_03,
+  gardenArt.mascot_walk_02,
 ];
 
 const STATIC_POSE_MAP: Record<Exclude<MoriAnimationMode, 'walk'>, ImageSourcePropType> = {
-  idle: focumoriAssets.mascot_idle,
-  welcome: focumoriAssets.mascot_welcome,
-  running: focumoriAssets.mascot_focus,
-  growing: focumoriAssets.mascot_growing,
-  success: focumoriAssets.mascot_success,
-  paused: focumoriAssets.mascot_break,
-  sleep: focumoriAssets.mascot_sleep,
+  idle: gardenArt.mascot_idle,
+  welcome: gardenArt.mascot_welcome,
+  running: gardenArt.mascot_focus,
+  growing: gardenArt.mascot_growing,
+  success: gardenArt.mascot_success,
+  paused: gardenArt.mascot_break,
+  sleep: gardenArt.mascot_sleep,
   reward: focumoriAssets.mascot_reward,
   cancelled: focumoriAssets.mascot_sad,
-  completed: focumoriAssets.mascot_celebrate,
-  portrait: focumoriAssets.mascot_portrait,
+  completed: gardenArt.mascot_celebrate,
+  portrait: gardenArt.mascot_portrait,
 };
 
 export interface MoriAnimatorProps {
@@ -60,15 +57,13 @@ export interface MoriAnimatorProps {
 }
 
 /**
- * Frame-based Mori mascot renderer.
- * - Uses preloaded opacity stacks for zero-flicker, zero-stretch walk animation.
- * - Uses crisp approved static V2 poses for focus/celebrate/idle/break/sad states
- *   rather than displaying defective legacy animation frames.
- * - Automatically pauses frame cycling when backgrounded or when reduced motion is enabled.
+ * Frame-based Mori mascot renderer using artboard poses and 1-2-3-2 walk cycle.
+ * Never stretches Mori, keeps consistent line style within a cycle, and pauses
+ * automatically in background or when reduced motion is enabled.
  */
 export function MoriAnimator({
   mode,
-  size = 72,
+  size = 84,
   active = true,
   accessibilityLabel = 'Mori mascot',
 }: MoriAnimatorProps) {
@@ -107,25 +102,22 @@ export function MoriAnimator({
     };
   }, []);
 
-  const frames: readonly ImageSourcePropType[] | null =
-    mode === 'walk' ? WALK_FRAMES : null;
-
   const shouldAnimate =
-    frames !== null && active && isForeground && !reduceMotion;
+    mode === 'walk' && active && isForeground && !reduceMotion;
 
   useEffect(() => {
-    if (!shouldAnimate || !frames) {
+    if (!shouldAnimate) {
       return;
     }
 
     const interval = setInterval(() => {
-      setFrameIndex((prev) => (prev + 1) % frames.length);
-    }, 260);
+      setFrameIndex((prev) => (prev + 1) % WALK_FRAMES.length);
+    }, 240);
 
     return () => {
       clearInterval(interval);
     };
-  }, [shouldAnimate, frames]);
+  }, [shouldAnimate]);
 
   if (mode === 'walk') {
     const activeIdx = reduceMotion ? 0 : frameIndex % WALK_FRAMES.length;
@@ -138,7 +130,7 @@ export function MoriAnimator({
       >
         {WALK_FRAMES.map((source, idx) => (
           <Image
-            key={`${mode}-${idx}`}
+            key={`walk-${idx}`}
             source={source}
             resizeMode="contain"
             fadeDuration={0}

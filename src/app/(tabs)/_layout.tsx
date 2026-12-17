@@ -1,18 +1,18 @@
 import { router, Tabs } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { focumoriAssets } from '@/assets/focumori';
+import { gardenArt } from '@/assets/focumori';
 import { GameTabBar } from '@/components/game-ui';
 import { ActiveSessionBanner } from '@/features/focus/active-session-banner';
 import { useTranslation } from '@/locales';
 import { useAppTheme } from '@/theme';
 
 const TAB_ICON_MAP = {
-  focus: focumoriAssets.ui_icons_timer,
-  garden: focumoriAssets.ui_icons_garden,
-  collection: focumoriAssets.ui_icons_collection,
-  statistics: focumoriAssets.ui_icons_stats,
-  profile: focumoriAssets.ui_icons_home,
+  focus: gardenArt.ui_icons_timer,
+  garden: gardenArt.ui_icons_garden,
+  collection: gardenArt.ui_icons_collection,
+  statistics: gardenArt.ui_icons_stats,
+  profile: gardenArt.ui_icons_profile,
 } as const;
 
 export default function TabsLayout() {
@@ -36,7 +36,7 @@ export default function TabsLayout() {
               const focused = state.index === index;
               const iconKey = route.name as keyof typeof TAB_ICON_MAP;
               const iconSource =
-                TAB_ICON_MAP[iconKey] ?? focumoriAssets.ui_icons_garden;
+                TAB_ICON_MAP[iconKey] ?? gardenArt.ui_icons_garden;
 
               return {
                 key: route.key,

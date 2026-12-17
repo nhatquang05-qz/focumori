@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import {
+  BackHandler,
   Image,
   Pressable,
   ScrollView,
@@ -10,7 +11,7 @@ import {
   View,
 } from 'react-native';
 
-import { focumoriAssets } from '@/assets/focumori';
+import { focumoriAssets, gardenArt } from '@/assets/focumori';
 import {
   GameButton,
   GameCurrencyHUD,
@@ -63,8 +64,12 @@ import {
 import {
   IsometricGardenCanvas,
   type GardenPlacementPreview,
+  type GardenZoomRequest,
 } from './isometric-garden-canvas';
-import { isFootprintPlacementValid } from './isometric-math';
+import {
+  isFootprintPlacementValid,
+  validateFootprintPlacement,
+} from './isometric-math';
 
 type PendingPlacement =
   | {
@@ -131,6 +136,7 @@ export function GardenScreenView() {
 
   const [isEditMode, setIsEditMode] = useState(false);
   const [resetSignal, setResetSignal] = useState(0);
+  const [zoomRequest, setZoomRequest] = useState<GardenZoomRequest | null>(null);
   const [inventoryOpen, setInventoryOpen] = useState(false);
   const [invTab, setInvTab] = useState<InventoryTab>('plants');
   const [invSearch, setInvSearch] = useState('');
@@ -265,6 +271,32 @@ export function GardenScreenView() {
     setMovingItem(null);
     setPreviewCoord(null);
   };
+
+  // Android hardware Back cancels an active placement/move preview and keeps original coordinates.
+  useEffect(() => {
+    if (!pendingPlacement && !movingItem) {
+      return;
+    }
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      cancelPreviewState();
+      return true;
+    });
+    return () => sub.remove();
+  }, [pendingPlacement, movingItem]);
+
+  const previewBlockReason = useMemo(() => {
+    if (!placementPreview) return 'ok' as const;
+    return validateFootprintPlacement(
+      placementPreview.gridX,
+      placementPreview.gridY,
+      placementPreview.footprintWidth,
+      placementPreview.footprintHeight,
+      gardenWidth,
+      gardenHeight,
+      gardenItems,
+      placementPreview.ignoreGardenItemId,
+    ).reason;
+  }, [placementPreview, gardenWidth, gardenHeight, gardenItems]);
 
   // Tapping a tile updates only the transient preview coordinate; SQLite writes happen on Confirm.
   const handleTapTile = (gridX: number, gridY: number) => {
@@ -419,10 +451,53 @@ export function GardenScreenView() {
           onTapTile={handleTapTile}
           onSelectGardenItem={handleSelectGardenItem}
           resetSignal={resetSignal}
+          zoomRequest={zoomRequest}
         />
 
-        {/* Unobtrusive floating camera controls */}
+        {/* Unobtrusive floating camera controls: +, -, Reset, Expand */}
         <View style={styles.floatingCameraRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Zoom out"
+            onPress={() =>
+              setZoomRequest((prev) => ({
+                id: (prev?.id ?? 0) + 1,
+                factor: 0.82,
+              }))
+            }
+            style={[
+              styles.zoomBtn,
+              {
+                backgroundColor: theme.colors.surfaceElevated,
+                borderColor: theme.colors.borderStrong,
+              },
+            ]}
+          >
+            <Text variant="heading" color="textPrimary">
+              −
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Zoom in"
+            onPress={() =>
+              setZoomRequest((prev) => ({
+                id: (prev?.id ?? 0) + 1,
+                factor: 1.22,
+              }))
+            }
+            style={[
+              styles.zoomBtn,
+              {
+                backgroundColor: theme.colors.surfaceElevated,
+                borderColor: theme.colors.borderStrong,
+              },
+            ]}
+          >
+            <Text variant="heading" color="textPrimary">
+              +
+            </Text>
+          </Pressable>
           <Button
             label={t('garden.resetCamera')}
             variant="secondary"
@@ -454,7 +529,9 @@ export function GardenScreenView() {
               label={
                 placementPreview.isValid
                   ? t('garden.validPosition')
-                  : t('garden.invalidPosition')
+                  : previewBlockReason === 'out_of_bounds'
+                    ? t('garden.invalidPosition')
+                    : t('garden.invalidPosition')
               }
               tone={placementPreview.isValid ? 'success' : 'error'}
             />
@@ -568,7 +645,7 @@ export function GardenScreenView() {
           ]}
         >
           <Image
-            source={focumoriAssets.ui_icons_seed}
+            source={gardenArt.ui_icons_shop}
             resizeMode="contain"
             style={styles.toolbarIcon}
           />
@@ -842,7 +919,16 @@ const styles = StyleSheet.create({
     right: 10,
     bottom: 10,
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
+  },
+  zoomBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   floatingBtn: {
     minHeight: 38,
